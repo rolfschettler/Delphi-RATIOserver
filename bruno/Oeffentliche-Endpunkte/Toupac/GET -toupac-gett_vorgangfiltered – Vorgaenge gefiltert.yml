@@ -47,6 +47,7 @@ docs: |-
   | Parameter | Wert | Pflicht | Bedeutung |
   |---|---|---|---|
   | `fields` | `"*"` oder Liste, z.B. `["nr","bezeichnung"]` | nein | Welche Felder zurückkommen sollen. `"*"` oder weglassen = alle Felder aus der Liste unten. |
+  | `blobformat` | `"string"` | nein | `"string"` = Inhalt von `bemerkung`, `unterschrift` direkt als Text statt Base64. |
   | `orderby` | Feldname | nein | Sortierung nach genau einem Feld, aufsteigend. |
   | `limit` | Zahl | nein | Höchstens so viele Datensätze liefern (zum Blättern). Weglassen = alle. |
   | `offset` | Zahl | nein | So viele Datensätze überspringen (nur zusammen mit `limit`). Beispiel: `limit` 20 und `offset` 40 = Seite 3. |
@@ -151,6 +152,7 @@ docs: |-
   - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` oder `orderby` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
 
   ### Gut zu wissen
+  - **Dateien und Texte in `bemerkung`, `unterschrift`** kommen als Base64 (die Datei in Text umgewandelt). Mit `"blobformat": "string"` kommen sie direkt als Text. Nach diesen Feldern kann man nicht filtern.
   - **Achtung bei Tippfehlern:** Ein falsch geschriebener Feldname wird einfach ignoriert – dann kommen *alle* Einträge statt der gesuchten.
   - Der Body muss mindestens `{}` sein, sonst kommt ein Fehler.
   - **Nicht abrufbar** (aber teils filterbar): `logo`, `anrede`, `titel`, `name1`, `name2`, `namenszusatz`, `name3`, `strasse`, `land`, `plz`, `ort`, `telefon`, `email`, `registrierung_nr`, `gastbuchung`.

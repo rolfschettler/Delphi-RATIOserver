@@ -1,0 +1,81 @@
+info:
+  name: POST /adressen/updatekontakte – Kontakt ändern
+  type: http
+  seq: 45
+
+http:
+  method: POST
+  url: "{{baseURL}}/adressen/updatekontakte"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42,
+        "newsletter": "JA",
+        "newsletter_einverstaendnis_am": "2026-11-18 10:00:00"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Kontakt ändern.** Ändert einen vorhandenen Eintrag in `KONTAKTE`. Gefunden wird er über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/adressen/updatekontakte` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag geändert wird. |
+  | weitere Felder | siehe Liste | mind. eins | Nur die mitgeschickten Felder werden geändert. `null` macht ein Feld leer. |
+
+  ### Änderbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `kennziffer` | Ganzzahl – darf nicht `null` werden |
+  | `verbindung` | Text (max. 400 Zeichen) – z.B. Telefonnummer oder E-Mail-Adresse |
+  | `bemerkung` | Text (max. 60 Zeichen) |
+  | `ansprechperson` | Text (max. 40 Zeichen) |
+  | `hauptkontakt` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `newsletter` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `newsletter_einverstaendnis_am` | Datum/Uhrzeit |
+  | `art` | Text (max. 12 Zeichen) – Art der Verbindung |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. `"kennziffer": null`, Text zu lang für das Feld oder Buchstaben in einem Zahlenfeld.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nur mitgeschickte Felder werden geändert**, alle anderen bleiben, wie sie sind.
+  - **Newsletter-Einwilligung:** Beim Setzen von `"newsletter": "JA"` den Zeitpunkt in `newsletter_einverstaendnis_am` mitschicken (wie im Beispiel).
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch bei einem falschen oder fehlenden `nr` kommt `{"status": "OK"}` – geändert wurde dann aber nichts.
+  - `nr` selbst lässt sich hier nicht ändern.
+  - **Unbekannte Felder werden ohne Meldung ignoriert** – ein Tippfehler im Feldnamen fällt also nicht auf.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulAdressen.updateKontakte` in `Shared/DataModuls/DataModulAdressenClass.pas`
+  - Tabelle: `KONTAKTE`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoUpdate` der Basisklasse `TDataModulTableBase`
+  - Kein Update-Trigger auf `KONTAKTE`.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

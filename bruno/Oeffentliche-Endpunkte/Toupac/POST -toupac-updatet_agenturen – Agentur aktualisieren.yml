@@ -1,0 +1,86 @@
+info:
+  name: POST /toupac/updatet_agenturen – Agentur aktualisieren
+  type: http
+  seq: 102
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/updatet_agenturen"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42,
+        "bezeichnung": "Neue Bezeichnung",
+        "gesperrt": "NEIN"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Agentur aktualisieren.** Ändert einen vorhandenen Eintrag in `T_AGENTUREN`. Gefunden wird er über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/updatet_agenturen` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag geändert wird. |
+  | weitere Felder | siehe Liste | mind. eins | Nur die mitgeschickten Felder werden geändert. `null` macht ein Feld leer. |
+
+  ### Änderbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `code` | Text (max. 20 Zeichen) – **nicht mehr änderbar**, siehe unten |
+  | `bezeichnung` | Text (max. 120 Zeichen) |
+  | `kennziffer` | Ganzzahl |
+  | `direktinkasso` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `eigenagentur` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `gesperrt` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `sammeln` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `bemerkung` | Langtext/Datei |
+  | `prov1` … `prov12` | Kommazahl (12 Felder) |
+  | `provbetrag` | Kommazahl |
+  | `mandant` | Text (max. 30 Zeichen) |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. Text zu lang für das Feld oder Buchstaben in einem Zahlenfeld.
+  - **400 mit „ERR:001 Der Code kann nicht mehr geändert werden“** – ein vorhandener `code` wurde auf einen anderen Wert gesetzt.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **`code` ist fest:** Ein einmal gesetzter Code kann nicht auf einen anderen Wert geändert werden. Mitschicken des unveränderten Codes ist erlaubt.
+  - **Nur mitgeschickte Felder werden geändert**, alle anderen bleiben, wie sie sind.
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch bei einem falschen oder fehlenden `nr` kommt `{"status": "OK"}` – geändert wurde dann aber nichts.
+  - `nr` selbst lässt sich hier nicht ändern.
+  - **Unbekannte Felder werden ohne Meldung ignoriert** – ein Tippfehler im Feldnamen fällt also nicht auf.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.updateT_Agenturen` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_AGENTUREN`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoUpdate` der Basisklasse `TDataModulTableBase`
+  - Trigger `TU_T_AGENTUREN`: `IF (NEW.CODE <> OLD.CODE) THEN EXCEPTION CODEMODIFYERR` – greift nur, wenn alter und neuer Code beide nicht `NULL` sind (ein leerer Code kann also erstmals gesetzt bzw. geleert werden).
+  - `TUA_T_AGENTUREN` schreibt CHANGELOG-Eintrag `U`, falls in `KONFIGURATION` `CHANGELOG`/`T_TOURI` aktiv.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

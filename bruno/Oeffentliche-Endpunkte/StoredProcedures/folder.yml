@@ -8,9 +8,15 @@ request:
 
 docs:
   content: |-
-    Hier rufst du fertige **Auswertungen aus der Datenbank** ab. Zurzeit gibt es eine: `sp_zahlungen` ermittelt die in der Finanzbuchhaltung gebuchten Zahlungen zu einer Rechnung – einzeln oder als Summe. Dazu kommt der Testendpunkt `demo`, der die mitgeschickten Werte zurückgibt. Es wird nur gelesen, nichts geändert.
+    Hier rufst du fertige **Prozeduren der Datenbank** auf:
+    - `sp_zahlungen` (nur lesen): ermittelt die in der Finanzbuchhaltung gebuchten Zahlungen zu einer Rechnung, einzeln oder als Summe.
+    - `buildgsfibu` (**schreibt**): erzeugt die FIBU-Buchung zu einem Gutschein.
+    - `gutscheinstorno` (**schreibt**): storniert einen Gutschein samt Gegenbuchungen.
+    - `gegenbuchen` (**schreibt**): bucht die FIBU-Buchungen eines Belegs gegen.
+
+    Dazu kommt der Testendpunkt `demo`, der die mitgeschickten Werte zurückgibt. Die schreibenden Endpunkte nur mit Testdaten ausprobieren.
 
     Alle Endpunkte brauchen eine Anmeldung (Token aus `/login`) und die passende Berechtigung in den Rollen des Benutzers (sonst Fehler 401 bzw. 403).
 
-    Technik: Controller `TDataModulStoredProcedures` (`Shared/DataModuls/DataModulStoredProceduresClass.pas`), ruft Stored Procedures per `SELECT * FROM <Prozedur>(...)` auf.
+    Technik: Controller `TDataModulStoredProcedures` (`Shared/DataModuls/DataModulStoredProceduresClass.pas`), ruft lesende Stored Procedures per `SELECT * FROM <Prozedur>(...)` auf, schreibende per `EXECUTE PROCEDURE` in einer Transaktion.
   type: text/markdown

@@ -1,0 +1,90 @@
+info:
+  name: POST /storedprocedures/gegenbuchen – FIBU-Buchungen gegenbuchen
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseURL}}/storedprocedures/gegenbuchen"
+  body:
+    type: json
+    data: |-
+      {
+        "rechnungnr": 18576,
+        "art": "GS",
+        "belegdatum": "2026-11-17",
+        "text": "Korrektur"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Antwort ist OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body && body.status).to.equal("OK");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchungen eines Belegs in der Finanzbuchhaltung gegenbuchen.** Noch nicht übertragene Buchungen werden gelöscht. Bereits übertragene Buchungen werden mit umgekehrtem Vorzeichen gegengebucht und archiviert.
+
+  > ⚠️ **Schreibt in die Finanzbuchhaltung (Tabelle `FIBU`) und löscht dort Zeilen.** Nur mit Testdaten ausprobieren.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/storedprocedures/gegenbuchen` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `rechnungnr` | Ganzzahl > 0 | **ja** | Belegnummer in der Buchhaltung (`FIBU.RECHNUNGNR`), z.B. Gutscheinnummer oder Vorgangsnummer |
+  | `art` | Text, 1–2 Zeichen | **ja** | Buchungsart (`FIBU.ART`), z.B. `GS` = Gutschein, `TP` = Reisevorgang. Genau so schreiben wie in der Buchhaltung (Großbuchstaben). |
+  | `belegdatum` | Datum im Format `JJJJ-MM-TT` | nein | Wird mitgegeben, aber von der Prozedur **zurzeit nicht verwendet** (siehe unten). Standard: jetzt. |
+  | `text` | Text (max. 40 Zeichen, längerer Text wird abgeschnitten) | nein | Ersetzt den zweiten Buchungstext (`TEXT2`) der Gegenbuchungen. Leer = Text der Originalbuchung bleibt. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK", "message": "GEGENBUCHEN fuer GS 18576 ausgefuehrt"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401**: nicht angemeldet oder Token abgelaufen.
+  - **403**: keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung mit Status 500**, immer mit `"status": "error"`:
+    - `Parameter "rechnungnr" fehlt` / `Parameter "art" fehlt`: Pflichtparameter fehlt oder ist `null`.
+    - `Parameter "rechnungnr" ist keine gueltige Nummer`: keine Zahl oder ≤ 0.
+    - `Parameter "art" muss 1-2 Zeichen lang sein`
+    - `Parameter "belegdatum" ist kein gueltiges Datum …`: falsches Datumsformat.
+  - **400** mit Fehlermeldung: Fehler in der Datenbank. Alle Änderungen dieses Aufrufs werden dann zurückgenommen.
+
+  ### Gut zu wissen
+  - **Belegdatum der Gegenbuchung:** Es kommt nicht aus `belegdatum`. Ist im Firmenstamm `GEGENBUCHDATUM = TAGESDATUM` eingestellt, gilt das heutige Datum, sonst das Datum der Originalbuchung. Liegt das Originaldatum außerhalb des freigegebenen Buchungszeitraums (`FIBUKONFIG`), gilt dessen Anfangsdatum.
+  - Nach dem Aufruf sind alle Buchungen des Belegs archiviert, und ihre `RECHNUNGNR` ist geleert. Ein zweiter Aufruf mit denselben Werten findet deshalb nichts mehr und ändert nichts.
+  - Bei `art = "TP"` wird außerdem der Stand (`STAND`) des Reisevorgangs hochgezählt.
+  - Keine Treffer sind kein Fehler. Die Antwort ist auch dann `OK`.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulStoredProcedures.GegenBuchen` in `Shared/DataModuls/DataModulStoredProceduresClass.pas`
+  - Aufruf: `EXECUTE PROCEDURE GEGENBUCHEN(:rechnungnr, :art, :belegdatum, :text)` in einer Transaktion (`StartTransaction`/`Commit`, bei Fehler `Rollback`)
+  - Prozedur (Signatur aus `RDB$PROCEDURE_PARAMETERS`): Eingaben `VRECHNUNGNR INTEGER`, `VART CHAR(2)`, `VBELEGDATUM TIMESTAMP`, `VTEXT CHAR(40)`, keine Ausgabe
+  - Ablauf: `DELETE FROM FIBU` (nicht gebucht), Gegenbuchung je gebuchter Zeile (`ARCHIV='JA'`, `STAPEL=-2`, `STAND+1`, ggf. `FORTLAUFNR_PROVORGANG` aus `NEXT_BELEGNUMMERNKREIS`, falls `T_KONFIGURATION` Finanzbuchhaltung/BUCHEN = `J`), danach `UPDATE FIBU SET ARCHIV='JA', FREIGABE=1, RECHNUNGNR=NULL, STAPEL=-2`
+  - **Auffälligkeiten:** `VBELEGDATUM` wird nicht ausgewertet. Die Prüfung `IF (ART='TP')` nutzt die Art der zuletzt gelesenen Zeile, nicht `VART`.
+  - Wird auch intern von `BUILDGSFIBU` aufgerufen.
+  - Der Server wertet die HTTP-Methode nicht aus. GET und POST funktionieren gleich.
+
+  </details>

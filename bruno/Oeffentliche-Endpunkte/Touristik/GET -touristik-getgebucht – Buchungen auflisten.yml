@@ -1,0 +1,111 @@
+info:
+  name: GET /touristik/getgebucht – Buchungen auflisten
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseURL}}/touristik/getgebucht"
+  body:
+    type: json
+    data: |-
+      {
+        "fields": ["nr","vorgang","datum","reisenr","kundennr","personen","gesamtpreis","storniert"],
+        "orderby": "nr",
+        "limit": 50
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchungen auflisten.** Liefert alle Einträge aus `GEBUCHT` (Touristik-Buchungen) – auf Wunsch sortiert und seitenweise.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/touristik/getgebucht` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Alles ist optional – ein leerer Body `{}` liefert alles.
+
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `fields` | `"*"` oder Liste, z.B. `["nr","vorgang","reisenr"]` | nein | Welche Felder zurückkommen sollen. `"*"` oder weglassen = alle Felder aus der Liste unten. |
+  | `orderby` | Feldname | nein | Sortierung nach genau einem Feld, aufsteigend. |
+  | `limit` | Zahl | nein | Höchstens so viele Datensätze liefern (zum Blättern). Weglassen = alle. |
+  | `offset` | Zahl | nein | So viele Datensätze überspringen (nur zusammen mit `limit`). Beispiel: `limit` 20 und `offset` 40 = Seite 3. |
+  | `blobformat` | `"string"` | nein | `"string"` = Inhalt von `haupttext` direkt als Text statt Base64. |
+
+  ### Verfügbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `nr` | Ganzzahl (Buchungsnummer, Schlüssel) |
+  | `vorgang` | Text (max. 20 Zeichen) – Vorgangsnummer, z.B. `"BU4"` |
+  | `datum` | Datum/Uhrzeit – Buchungsdatum |
+  | `reisenr` | Text (max. 20 Zeichen) – Reise aus `REISEN` |
+  | `kundennr` | Ganzzahl – Kennziffer des Kunden (`ADRESSEN.kennziffer`) |
+  | `rechnungan` | Ganzzahl – Rechnungsempfänger |
+  | `anrede` | Text (max. 20 Zeichen) |
+  | `name1`, `name2`, `name3` | Text (je max. 30 Zeichen) |
+  | `land`, `plz` | Text (je max. 15 Zeichen) |
+  | `ort`, `strasse` | Text (je max. 30 Zeichen) |
+  | `telefon1` | Text (max. 25 Zeichen) |
+  | `agenturcode` | Text (max. 8 Zeichen) |
+  | `kennzeichen`, `kategorie` | Text (je max. 15 Zeichen) |
+  | `optionsdatum` | Datum/Uhrzeit |
+  | `gesamtpreis`, `orgpreis`, `gesamtpreisalt` | Kommazahl |
+  | `personen` | Ganzzahl |
+  | `bemerkung`, `text` | Text (je max. 600 Zeichen) |
+  | `direktinkasso`, `storniert`, `verbucht`, `uebernommen`, `sammeln`, `status`, `nachbuchung`, `tgedruckt`, `bgedruckt`, `stornobuchung` | Text (je max. 4 Zeichen), meist `"JA"`/`"NEIN"` |
+  | `geaendert_am` | Datum/Uhrzeit |
+  | `geaendert_von`, `bearbeiter`, `expedient`, `stornodurch` | Text (je max. 30 Zeichen) |
+  | `zuabschlagtext` | Text (max. 30 Zeichen) |
+  | `zuabschlagbetrag` | Kommazahl |
+  | `zuabschlagart` | Text (max. 3 Zeichen) |
+  | `stornodatum`, `rueckkehr`, `rueckfahrt` | Datum/Uhrzeit |
+  | `stationid`, `terminnr`, `vw`, `hinbusnr`, `ruckbusnr`, `stand` | Ganzzahl |
+  | `rueckreisenr`, `stornonr` | Text (je max. 20 Zeichen) |
+  | `stornogrund` | Text (max. 200 Zeichen) |
+  | `haupttext` | Langtext/Datei |
+  | `textfeld1` | Text (max. 100 Zeichen) |
+  | `datumfeld1` | Datum/Uhrzeit |
+  | `vertrag` | Text (max. 5 Zeichen) |
+  | `fibu_archiv_am` | Datum/Uhrzeit |
+
+  ### Was zurückkommt
+  ```json
+  {
+    "header": {"nr": "ftinteger", ...},
+    "data": [ {"nr": 4, "vorgang": "BU4", "reisenr": "100", "kundennr": 10025, "personen": 6, ...} ]
+  }
+  ```
+  `data` enthält die Datensätze, `header` nennt zu jedem Feld den technischen Typ. **Mit `limit`** sieht die Antwort so aus: `{"total": 123, "limit": 20, "offset": 0, "data": { "header": ..., "data": [...] }}` – `total` ist die Gesamtzahl aller Treffer.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` oder `orderby` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Ohne `limit` kommt die komplette Tabelle** – bei vielen Buchungen besser seitenweise abrufen und nur benötigte `fields` anfordern.
+  - **Dateien und Texte in `haupttext`** kommen als Base64 (die Datei in Text umgewandelt). Mit `"blobformat": "string"` kommen sie direkt als Text.
+  - **Personenbezogene Daten:** Buchungen enthalten Name, Anschrift und Telefon des Kunden – Endpunkt nur an berechtigte Rollen vergeben.
+  - **Zum Suchen** den passenden `…filtered`-Endpunkt verwenden, für eine einzelne Buchung `…byid`.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulTouristik.getGebucht` in `Shared/DataModuls/DataModulTouristikClass.pas`
+  - Tabelle: `GEBUCHT`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelect` der Basisklasse `TDataModulTableBase`
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

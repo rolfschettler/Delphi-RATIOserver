@@ -38,6 +38,7 @@ docs: |-
   |---|---|---|---|
   | `nr` | Ganzzahl | **ja** | Der gesuchte Eintrag. |
   | `fields` | `"*"` oder Liste | nein | Welche Felder zurückkommen sollen. Weglassen = alle. |
+  | `blobformat` | `"string"` | nein | `"string"` = Inhalt von `fahrtenplan` direkt als Text statt Base64. |
 
   ### Verfügbare Felder
   | Feld | Typ |
@@ -157,6 +158,7 @@ docs: |-
   - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` oder `orderby` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
 
   ### Gut zu wissen
+  - **Dateien und Texte in `fahrtenplan`** kommen als Base64 (die Datei in Text umgewandelt). Mit `"blobformat": "string"` kommen sie direkt als Text. Nach diesen Feldern kann man nicht filtern.
   - **Nicht gefunden = leere Liste:** Gibt es den Eintrag nicht, kommt kein Fehler, sondern `"data": []`.
   - **`nr` muss mitgeschickt werden**, sonst kommt eine Fehlermeldung.
   - **Nicht abrufbar** sind hier: `refnr`, `reftable`.

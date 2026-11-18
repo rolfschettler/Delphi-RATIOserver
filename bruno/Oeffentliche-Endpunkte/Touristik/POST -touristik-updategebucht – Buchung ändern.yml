@@ -1,0 +1,75 @@
+info:
+  name: POST /touristik/updategebucht – Buchung ändern
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseURL}}/touristik/updategebucht"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 4,
+        "bemerkung": "Geaenderte Bemerkung"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchung ändern.** Ändert eine vorhandene Buchung in `GEBUCHT`. Gefunden wird sie über `nr`. **Achtung:** Die Datenbank prüft viele Regeln und löst Folgeaktionen aus (siehe unten).
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/touristik/updategebucht` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welche Buchung geändert wird. |
+  | weitere Felder | siehe Liste bei `GET /touristik/getgebucht` | mind. eins | Nur die mitgeschickten Felder werden geändert. `null` macht ein Feld leer. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400 mit einer Datenbank-Fehlermeldung**, u.a.:
+    - „ERR:611 Die Reisenummer kann nicht bearbeitet werden“ – `reisenr` darf nicht geändert werden.
+    - „ERR:613 Der Primaerschluessel darf nicht bearbeitet werden.“ – `vorgang` darf nicht geändert werden.
+    - „ERR:618 Diese Agentur existiert nicht.“ / „ERR:XXX Diese Agentur ist gesperrt“ / „ERR:XXX Agentur hat Direktinkasso. Bitte Kundenadresse angeben.“ – beim Ändern von `agenturcode`.
+    - „ERR:XXX Es existiert bereits eine Anzahlung. Sammeln nicht möglich“ – `sammeln` auf `"JA"` bei vorhandener Anzahlung.
+    - „ERR:XXX Buchung gehört zu einer Sammelrechnung. Keine Änderung möglich“ – Preis/Rechnungsempfänger einer Buchung in einer nicht stornierten Sammelrechnung.
+    - „ERR:636 Termin für Rueckkehr kann nicht mehr bearbeitet werden“ – Rückfahrt geändert, obwohl Teilnehmer schon einem Rückbus zugeordnet sind.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nicht änderbar:** `nr`, `reisenr`, `vorgang`.
+  - **Automatisch neu berechnet bzw. gesetzt:** `rechnungan`/`direktinkasso` (bei Agenturwechsel), `rueckkehr`/`rueckfahrt`, `nachbuchung`; bei Änderung von `zuabschlagbetrag`/`zuabschlagart` wird `gesamtpreis` neu berechnet; bei geändertem Preis oder Rechnungsempfänger werden `tgedruckt`/`bgedruckt` auf `"NEIN"` gesetzt.
+  - **Folgeaktionen:** Änderung von `personen` passt die Belegung der Reise an; `optionsdatum` legt einen Termin an, verschiebt oder löscht ihn; bei Agentur- oder `vw`-Wechsel werden die Buchungspositionen neu aufgebaut; Stornierung (`"storniert": "JA"`) entfernt die Teilnehmer aus den Shuttle-Bussen.
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch bei einem falschen oder fehlenden `nr` kommt `{"status": "OK"}` – geändert wurde dann aber nichts.
+  - **Unbekannte Felder werden ohne Meldung ignoriert** – ein Tippfehler im Feldnamen fällt also nicht auf.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulTouristik.updateGebucht` in `Shared/DataModuls/DataModulTouristikClass.pas`
+  - Tabelle: `GEBUCHT`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoUpdate` der Basisklasse `TDataModulTableBase`
+  - Before-Update-Trigger: `TU_GEBUCHT` (RNRMODERR, PKEYERR, Agenturprüfung, TERMINE, `REISEN.IST`), `TU1_GEBUCHT` (`rueckkehr`/`rueckfahrt`/`nachbuchung`; setzt `datum` auf heute, wenn `optionsdatum` geleert wird), `TU2_GEBUCHT` (SAMMELNERR, BUSAMMELITEM, Druckkennzeichen)
+  - After-Update-Trigger: `TUA_GEBUCHT1` (`BUILDBUCHPOSLIST`, `GETBUCHPREIS`, PENDEL1ERR), `TUA_GEBUCHT2` (FHT-Shuttle-Teilnehmer), `TUA_GEBUCHT_CHANGELOG`
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

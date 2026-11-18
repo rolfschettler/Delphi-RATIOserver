@@ -1,0 +1,66 @@
+info:
+  name: POST /touristik/deletegebucht – Buchung löschen
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseURL}}/touristik/deletegebucht"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchung löschen.** Löscht eine Buchung aus `GEBUCHT` endgültig – **samt Teilnehmern, Buchungspositionen, Umsätzen und Belegungen.**
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/touristik/deletegebucht` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welche Buchung gelöscht wird. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. bei einem ungültigen Wert für den Schlüssel.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn `nr` fehlt – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Endgültig:** Es gibt keinen Papierkorb und kein Rückgängig. **Fachlich ist in der Regel eine Stornierung** (`/touristik/updategebucht` mit `"storniert": "JA"`, `stornodatum`, `stornogrund` …) **das Richtige – nicht das Löschen.**
+  - **⚠ Löscht mit:** Die Datenbank entfernt automatisch die Teilnehmer der Buchung (`TEILNEHMER`), die Buchungspositionen (`BUCHPOS`), die Tourumsätze des Vorgangs (`TOURUMSATZ`) und die Belegungen (`BELEGT`, Art `TOURISTIK`).
+  - **Bleibt stehen:** Einträge in der Adresshistorie und ein evtl. angelegter Options-Termin werden nicht entfernt; die Belegung der Reise (`REISEN.IST`) wird nicht zurückgerechnet.
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch dann kommt `{"status": "OK"}`.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulTouristik.deleteGebucht` in `Shared/DataModuls/DataModulTouristikClass.pas`
+  - Tabelle: `GEBUCHT`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoDelete` der Basisklasse `TDataModulTableBase`
+  - After-Delete-Trigger `TD_GEBUCHT`: `DELETE FROM TEILNEHMER/BUCHPOS (BUCHUNGSNR)`, `TOURUMSATZ (VORGANG)`, `BELEGT (ART='TOURISTIK', AUSVORGANG)`; Delete-Trigger der Untertabellen können weitere Aktionen auslösen. `TDA_GEBUCHT_CHANGELOG` schreibt CHANGELOG `D`, falls aktiv.
+  - Kein Trigger korrigiert `REISEN.IST` beim Löschen.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

@@ -1,0 +1,75 @@
+info:
+  name: GET /toupac/gett_katalogbyid – Katalog per nr
+  type: http
+  seq: 92
+
+http:
+  method: GET
+  url: "{{baseURL}}/toupac/gett_katalogbyid"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 102,
+        "fields": "*"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Katalog per nr.** Liefert genau einen Eintrag aus `T_KATALOG`, gesucht über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/toupac/gett_katalogbyid` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Der gesuchte Eintrag. |
+  | `fields` | `"*"` oder Liste | nein | Welche Felder zurückkommen sollen. Weglassen = alle. |
+
+  ### Verfügbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `nr` | Ganzzahl |
+  | `bezeichnung` | Text (max. 60 Zeichen) |
+  | `code` | Text (max. 40 Zeichen) |
+  | `jahr` | Ganzzahl |
+  | `gueltigvon` | Datum/Uhrzeit |
+  | `gueltigbis` | Datum/Uhrzeit |
+  | `intern` | Text (max. 4 Zeichen) – `"JA"` oder `"NEIN"` |
+  | `aktiv` | Text (max. 5 Zeichen) |
+
+  ### Was zurückkommt
+  ```json
+  {"header": {...}, "data": [ {"nr": 102, "bezeichnung": "Text", "code": "Text", "jahr": 2016, ...} ]}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nicht gefunden = leere Liste:** Gibt es den Eintrag nicht, kommt kein Fehler, sondern `"data": []`.
+  - **`nr` muss mitgeschickt werden**, sonst kommt eine Fehlermeldung.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.getT_KatalogById` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_KATALOG`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelectOne` der Basisklasse `TDataModulTableBase`
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

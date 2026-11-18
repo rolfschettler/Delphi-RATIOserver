@@ -13,6 +13,13 @@ type
     procedure DataModuleCreate(Sender: TObject);
   public
     procedure Demo;
+    procedure getGebucht;
+    procedure getGebuchtFiltered;
+    procedure getGebuchtById;
+    procedure getGebuchtKey;
+    procedure insertGebucht;
+    procedure updateGebucht;
+    procedure deleteGebucht;
   end;
 
 function CreateDataModulTouristik(Request: TWebRequest; Response: TWebResponse): TObject;
@@ -126,6 +133,177 @@ begin
   Ergebnis.AddPair('url',  UrlObj);    // Ownership geht an Ergebnis ueber
   Ergebnis.AddPair('body', BodyObj);   // Ownership geht an Ergebnis ueber
   SendJson(Ergebnis);
+end;
+
+// Route: /touristik/getgebucht  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.getGebucht;
+// Body: { "fields": ["nr","vorgang","reisenr",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..59] of string = (
+    'nr','vorgang','datum','reisenr','kundennr','rechnungan','anrede','name1','name2','name3',
+    'land','plz','ort','strasse','agenturcode','kennzeichen','optionsdatum','gesamtpreis','personen','bemerkung',
+    'direktinkasso','kategorie','storniert','verbucht','uebernommen','geaendert_am','geaendert_von','bearbeiter','sammeln','status',
+    'expedient','zuabschlagtext','zuabschlagbetrag','zuabschlagart','text','stornodatum','stationid','rueckkehr','rueckfahrt','terminnr',
+    'vw','telefon1','nachbuchung','rueckreisenr','stornogrund','stornodurch','orgpreis','hinbusnr','ruckbusnr','tgedruckt',
+    'bgedruckt','stand','gesamtpreisalt','stornonr','stornobuchung','haupttext','textfeld1','datumfeld1','vertrag','fibu_archiv_am'
+  );
+begin
+  DoSelect('GEBUCHT', ALLOWED);
+end;
+
+// Route: /touristik/getgebuchtfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.getGebuchtFiltered;
+// Body: { "fields": [...] | "*", "reisenr": "...", "storniert": "JA", "orderby": "datum" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+// Blob-Feld 'haupttext' ist nur in ALLOWED, nicht als Filter.
+const
+  ALLOWED: array[0..59] of string = (
+    'nr','vorgang','datum','reisenr','kundennr','rechnungan','anrede','name1','name2','name3',
+    'land','plz','ort','strasse','agenturcode','kennzeichen','optionsdatum','gesamtpreis','personen','bemerkung',
+    'direktinkasso','kategorie','storniert','verbucht','uebernommen','geaendert_am','geaendert_von','bearbeiter','sammeln','status',
+    'expedient','zuabschlagtext','zuabschlagbetrag','zuabschlagart','text','stornodatum','stationid','rueckkehr','rueckfahrt','terminnr',
+    'vw','telefon1','nachbuchung','rueckreisenr','stornogrund','stornodurch','orgpreis','hinbusnr','ruckbusnr','tgedruckt',
+    'bgedruckt','stand','gesamtpreisalt','stornonr','stornobuchung','haupttext','textfeld1','datumfeld1','vertrag','fibu_archiv_am'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..58] of string = (
+    'nr = :nr',
+    'vorgang = :vorgang',
+    'datum = :datum',
+    'reisenr = :reisenr',
+    'kundennr = :kundennr',
+    'rechnungan = :rechnungan',
+    'anrede = :anrede',
+    'name1 = :name1',
+    'name2 = :name2',
+    'name3 = :name3',
+    'land = :land',
+    'plz = :plz',
+    'ort = :ort',
+    'strasse = :strasse',
+    'agenturcode = :agenturcode',
+    'kennzeichen = :kennzeichen',
+    'optionsdatum = :optionsdatum',
+    'gesamtpreis = :gesamtpreis',
+    'personen = :personen',
+    'bemerkung = :bemerkung',
+    'direktinkasso = :direktinkasso',
+    'kategorie = :kategorie',
+    'storniert = :storniert',
+    'verbucht = :verbucht',
+    'uebernommen = :uebernommen',
+    'geaendert_am = :geaendert_am',
+    'geaendert_von = :geaendert_von',
+    'bearbeiter = :bearbeiter',
+    'sammeln = :sammeln',
+    'status = :status',
+    'expedient = :expedient',
+    'zuabschlagtext = :zuabschlagtext',
+    'zuabschlagbetrag = :zuabschlagbetrag',
+    'zuabschlagart = :zuabschlagart',
+    'text = :text',
+    'stornodatum = :stornodatum',
+    'stationid = :stationid',
+    'rueckkehr = :rueckkehr',
+    'rueckfahrt = :rueckfahrt',
+    'terminnr = :terminnr',
+    'vw = :vw',
+    'telefon1 = :telefon1',
+    'nachbuchung = :nachbuchung',
+    'rueckreisenr = :rueckreisenr',
+    'stornogrund = :stornogrund',
+    'stornodurch = :stornodurch',
+    'orgpreis = :orgpreis',
+    'hinbusnr = :hinbusnr',
+    'ruckbusnr = :ruckbusnr',
+    'tgedruckt = :tgedruckt',
+    'bgedruckt = :bgedruckt',
+    'stand = :stand',
+    'gesamtpreisalt = :gesamtpreisalt',
+    'stornonr = :stornonr',
+    'stornobuchung = :stornobuchung',
+    'textfeld1 = :textfeld1',
+    'datumfeld1 = :datumfeld1',
+    'vertrag = :vertrag',
+    'fibu_archiv_am = :fibu_archiv_am'
+  );
+  FILTER_PARAMS: array[0..58] of string = (
+    'nr', 'vorgang', 'datum', 'reisenr', 'kundennr', 'rechnungan', 'anrede', 'name1', 'name2', 'name3',
+    'land', 'plz', 'ort', 'strasse', 'agenturcode', 'kennzeichen', 'optionsdatum', 'gesamtpreis', 'personen', 'bemerkung',
+    'direktinkasso', 'kategorie', 'storniert', 'verbucht', 'uebernommen', 'geaendert_am', 'geaendert_von', 'bearbeiter', 'sammeln', 'status',
+    'expedient', 'zuabschlagtext', 'zuabschlagbetrag', 'zuabschlagart', 'text', 'stornodatum', 'stationid', 'rueckkehr', 'rueckfahrt', 'terminnr',
+    'vw', 'telefon1', 'nachbuchung', 'rueckreisenr', 'stornogrund', 'stornodurch', 'orgpreis', 'hinbusnr', 'ruckbusnr', 'tgedruckt',
+    'bgedruckt', 'stand', 'gesamtpreisalt', 'stornonr', 'stornobuchung', 'textfeld1', 'datumfeld1', 'vertrag', 'fibu_archiv_am'
+  );
+begin
+  DoSelectFilteredDynamic('GEBUCHT', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /touristik/getgebuchtbyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.getGebuchtById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..59] of string = (
+    'nr','vorgang','datum','reisenr','kundennr','rechnungan','anrede','name1','name2','name3',
+    'land','plz','ort','strasse','agenturcode','kennzeichen','optionsdatum','gesamtpreis','personen','bemerkung',
+    'direktinkasso','kategorie','storniert','verbucht','uebernommen','geaendert_am','geaendert_von','bearbeiter','sammeln','status',
+    'expedient','zuabschlagtext','zuabschlagbetrag','zuabschlagart','text','stornodatum','stationid','rueckkehr','rueckfahrt','terminnr',
+    'vw','telefon1','nachbuchung','rueckreisenr','stornogrund','stornodurch','orgpreis','hinbusnr','ruckbusnr','tgedruckt',
+    'bgedruckt','stand','gesamtpreisalt','stornonr','stornobuchung','haupttext','textfeld1','datumfeld1','vertrag','fibu_archiv_am'
+  );
+begin
+  DoSelectOne('GEBUCHT', ALLOWED, 'nr');
+end;
+
+// Route: /touristik/getgebuchtkey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.getGebuchtKey;
+begin
+  // Hinweis: GEBUCHT_NR_GEN liefert die nr (Primärschlüssel). GEBUCHT_VORGANG_GEN gehört zur
+  // Vorgangsnummer ('BU' || n) und wird vom Trigger TI2_GEBUCHT verwendet (Abstimmung Nutzer 2026-11-18).
+  Query.SQL.Text := 'SELECT GEN_ID(GEBUCHT_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /touristik/insertgebucht  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.insertGebucht;
+// Body: { "reisenr": "...", "kundennr": 10003, "personen": 2, ... }
+const
+  ALLOWED: array[0..59] of string = (
+    'nr','vorgang','datum','reisenr','kundennr','rechnungan','anrede','name1','name2','name3',
+    'land','plz','ort','strasse','agenturcode','kennzeichen','optionsdatum','gesamtpreis','personen','bemerkung',
+    'direktinkasso','kategorie','storniert','verbucht','uebernommen','geaendert_am','geaendert_von','bearbeiter','sammeln','status',
+    'expedient','zuabschlagtext','zuabschlagbetrag','zuabschlagart','text','stornodatum','stationid','rueckkehr','rueckfahrt','terminnr',
+    'vw','telefon1','nachbuchung','rueckreisenr','stornogrund','stornodurch','orgpreis','hinbusnr','ruckbusnr','tgedruckt',
+    'bgedruckt','stand','gesamtpreisalt','stornonr','stornobuchung','haupttext','textfeld1','datumfeld1','vertrag','fibu_archiv_am'
+  );
+begin
+  DoInsert('GEBUCHT', ALLOWED);
+end;
+
+// Route: /touristik/updategebucht  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.updateGebucht;
+// Body: { "nr": 42, "bemerkung": "...", ... }
+const
+  ALLOWED: array[0..59] of string = (
+    'nr','vorgang','datum','reisenr','kundennr','rechnungan','anrede','name1','name2','name3',
+    'land','plz','ort','strasse','agenturcode','kennzeichen','optionsdatum','gesamtpreis','personen','bemerkung',
+    'direktinkasso','kategorie','storniert','verbucht','uebernommen','geaendert_am','geaendert_von','bearbeiter','sammeln','status',
+    'expedient','zuabschlagtext','zuabschlagbetrag','zuabschlagart','text','stornodatum','stationid','rueckkehr','rueckfahrt','terminnr',
+    'vw','telefon1','nachbuchung','rueckreisenr','stornogrund','stornodurch','orgpreis','hinbusnr','ruckbusnr','tgedruckt',
+    'bgedruckt','stand','gesamtpreisalt','stornonr','stornobuchung','haupttext','textfeld1','datumfeld1','vertrag','fibu_archiv_am'
+  );
+begin
+  DoUpdate('GEBUCHT', ALLOWED, 'nr');
+end;
+
+// Route: /touristik/deletegebucht  |  Auth: true  |  LocalOnly: false
+procedure TDataModulTouristik.deleteGebucht;
+// Body: { "nr": 42 }
+begin
+  DoDelete('GEBUCHT', 'nr');
 end;
 
 

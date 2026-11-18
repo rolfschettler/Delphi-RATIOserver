@@ -1,0 +1,86 @@
+info:
+  name: POST /toupac/insertt_agenturen – Agentur anlegen
+  type: http
+  seq: 101
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/insertt_agenturen"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42,
+        "code": "AG42",
+        "bezeichnung": "Reisebuero Beispiel",
+        "kennziffer": 10142,
+        "direktinkasso": "NEIN",
+        "eigenagentur": "NEIN",
+        "gesperrt": "NEIN",
+        "sammeln": "NEIN",
+        "prov1": 10.0
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Agentur anlegen.** Legt einen neuen Eintrag in `T_AGENTUREN` an.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/insertt_agenturen` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Die gewünschten Felder als `"feld": wert`. Nicht mitgeschickte Felder bleiben leer, `null` macht ein Feld ausdrücklich leer.
+
+  | Feld | Typ | Pflicht laut Datenbank |
+  |---|---|---|
+  | `nr` | Ganzzahl | **ja – muss mitgeschickt werden** |
+  | `code` | Text (max. 20 Zeichen) |  |
+  | `bezeichnung` | Text (max. 120 Zeichen) |  |
+  | `kennziffer` | Ganzzahl |  |
+  | `direktinkasso` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |  |
+  | `eigenagentur` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |  |
+  | `gesperrt` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |  |
+  | `sammeln` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |  |
+  | `bemerkung` | Langtext/Datei |  |
+  | `prov1` … `prov12` | Kommazahl (12 Felder) |  |
+  | `provbetrag` | Kommazahl |  |
+  | `mandant` | Text (max. 30 Zeichen) |  |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. **`nr` fehlt**, `nr` schon vergeben, Text zu lang für das Feld oder Buchstaben in einem Zahlenfeld.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Die Nummer (`nr`) musst du mitschicken** – hier vergibt die Datenbank keine Nummer automatisch. Eine freie Nummer liefert vorher `/toupac/gett_agenturenkey`. Die Antwort enthält keine Nummer.
+  - **`code` gut überlegen:** Er lässt sich später nicht mehr ändern (siehe Aktualisieren).
+  - **Kommazahlen** mit Punkt angeben, z.B. `10.5`.
+  - **Unbekannte Felder werden ohne Meldung ignoriert.** Ein Tippfehler im Feldnamen fällt also nicht auf – das Feld bleibt einfach leer.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.insertT_Agenturen` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_AGENTUREN`, Schlüssel `nr` (NOT NULL, kein Before-Insert-Trigger mit Generator)
+  - Umsetzung: generische Methode `DoInsert` der Basisklasse `TDataModulTableBase`
+  - Trigger `TIA_T_AGENTUREN` schreibt CHANGELOG-Eintrag `I`, falls in `KONFIGURATION` `CHANGELOG`/`T_TOURI` aktiv.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

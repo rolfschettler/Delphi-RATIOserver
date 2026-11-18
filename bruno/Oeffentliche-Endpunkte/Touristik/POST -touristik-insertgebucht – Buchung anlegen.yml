@@ -1,0 +1,93 @@
+info:
+  name: POST /touristik/insertgebucht – Buchung anlegen
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseURL}}/touristik/insertgebucht"
+  body:
+    type: json
+    data: |-
+      {
+        "reisenr": "100",
+        "kundennr": 10025,
+        "datum": "2026-11-18",
+        "personen": 2,
+        "gesamtpreis": 0,
+        "bemerkung": "Testbuchung aus Bruno"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchung anlegen.** Legt einen neuen Eintrag in `GEBUCHT` an. **Achtung:** Die Datenbank löst dabei zahlreiche Folgeaktionen aus (siehe „Gut zu wissen“).
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/touristik/insertgebucht` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Die gewünschten Felder als `"feld": wert` – alle 60 Felder sind möglich (Liste mit Typen siehe `GET /touristik/getgebucht`). Nicht mitgeschickte Felder bleiben leer, `null` macht ein Feld ausdrücklich leer.
+
+  Die wichtigsten Felder:
+
+  | Feld | Typ | Pflicht |
+  |---|---|---|
+  | `reisenr` | Text (max. 20 Zeichen) | **ja – Reise muss in `REISEN` existieren** |
+  | `kundennr` | Ganzzahl – Kennziffer des Kunden | bei Agentur mit Direktinkasso **ja**, sonst empfohlen |
+  | `agenturcode` | Text (max. 8 Zeichen) | nein – falls gesetzt, muss die Agentur existieren und darf nicht gesperrt sein |
+  | `datum` | Datum/Uhrzeit – Buchungsdatum | nein |
+  | `personen` | Ganzzahl | nein (Standard 0) |
+  | `gesamtpreis` | Kommazahl | nein (Standard 0) |
+  | `optionsdatum` | Datum/Uhrzeit | nein – legt automatisch einen Wiedervorlage-Termin an |
+  | `nr` | Ganzzahl | nein – wird automatisch vergeben (oder vorher per `…key` holen) |
+  | `vorgang` | Text (max. 20 Zeichen) | nein – wird automatisch als `"BU"` + laufende Nummer vergeben |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400 mit einer Datenbank-Fehlermeldung**, u.a.:
+    - „ERR:610 Diese Reisenummer existiert nicht.“ – `reisenr` fehlt oder ist unbekannt.
+    - „ERR:618 Diese Agentur existiert nicht.“ – `agenturcode` unbekannt.
+    - „ERR:XXX Diese Agentur ist gesperrt“
+    - „ERR:XXX Agentur hat Direktinkasso. Bitte Kundenadresse angeben.“ – `kundennr` fehlt.
+    - außerdem z.B. Text zu lang, Buchstaben in einem Zahlenfeld oder eine bereits vergebene `nr`.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Viele Felder setzt die Datenbank selbst** (eigene Werte werden dabei überschrieben): `rechnungan` (Agentur oder Kunde), `direktinkasso` (von der Agentur), `kategorie` (aus der Reise), `nachbuchung`, `rueckkehr`/`rueckfahrt` (aus der Reise, falls leer), `sammeln` (Standard `"NEIN"`), `terminnr` (bei `optionsdatum`).
+  - **Großschreibung:** `reisenr`, `agenturcode`, `kennzeichen` werden in Großbuchstaben gespeichert.
+  - **Folgeaktionen beim Anlegen:**
+    - Eintrag(e) in der Adresshistorie (`ADRHISTORY`, Art `BU`/`ABU`) beim Kunden bzw. bei der Agentur,
+    - bei `optionsdatum` ein Termin in `TERMINE` (Erinnerung 8 Tage vorher),
+    - die Belegung der Reise (`REISEN.IST`) erhöht sich um `personen`.
+  - **Die Antwort enthält keine Nummer.** Wer `nr` braucht, holt sie vorher per `/touristik/getgebuchtkey` und schickt sie mit.
+  - **Teilnehmer und Leistungspositionen** werden hier nicht angelegt – nur der Buchungskopf.
+  - **Unbekannte Felder werden ohne Meldung ignoriert.** Ein Tippfehler im Feldnamen fällt also nicht auf – das Feld bleibt einfach leer.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulTouristik.insertGebucht` in `Shared/DataModuls/DataModulTouristikClass.pas`
+  - Tabelle: `GEBUCHT`, Schlüssel `nr`; NOT NULL: `nr`, `vorgang`, `rechnungan`, `gesamtpreis`, `personen` (alle per Trigger befüllt, falls leer)
+  - Umsetzung: generische Methode `DoInsert` der Basisklasse `TDataModulTableBase`
+  - Before-Insert-Trigger: `TI_GEBUCHT` (Validierung Reise/Agentur, `rechnungan`, `nr` aus `GEBUCHT_NR_GEN`, ADRHISTORY, TERMINE, `REISEN.IST`), `TI1_GEBUCHT` (`nachbuchung`, `rueckkehr`, `rueckfahrt`), `TI2_GEBUCHT` (`vorgang` aus `GEBUCHT_VORGANG_GEN`)
+  - `TIA_GEBUCHT_CHANGELOG`: CHANGELOG `MYSYNC_GEBUCHT`/`I`, falls in `KONFIGURATION` aktiv.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

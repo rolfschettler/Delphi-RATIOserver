@@ -63,6 +63,16 @@ type
     // verschachtelten Objekte). Spart try/finally + manuelles Free im Handler.
     procedure SendJson(AObj: TJSONObject; AStatusCode: Integer = 200);
 
+    // Optionaler Body-Parameter "blobformat": "base64" (Standard) | "string".
+    // True, wenn binaere Blob-Felder als Klartext statt Base64 geliefert werden
+    // sollen. Ungueltiger Wert -> Exception.
+    function BlobAsStringRequested: Boolean;
+
+    // Ueberdeckt in allen Datenmodulen die Unit-Funktion webUtils.SerializeQuery:
+    // bestehende Aufrufe SerializeQuery(Q) / SerializeQuery(Q, withblob) beachten
+    // damit automatisch den Body-Parameter "blobformat".
+    function SerializeQuery(Dataset: TDataSet; WithBlob: Boolean = true): string;
+
     constructor Create(ARequest: TWebRequest; AResponse: TWebResponse); reintroduce;
     procedure initConnection;
 //    procedure RunLogic;
@@ -215,6 +225,25 @@ begin
   finally
     AObj.Free;   // gibt AObj inkl. verschachtelter Objekte frei (auch bei Fehler)
   end;
+end;
+
+function TDataModulBaseClass.BlobAsStringRequested: Boolean;
+var
+  Fmt: string;
+begin
+  Fmt := LowerCase(Trim(getParamFromBody('blobformat', 'base64')));
+  if Fmt = 'string' then
+    Result := True
+  else if Fmt = 'base64' then
+    Result := False
+  else
+    raise Exception.Create('"blobformat" muss "base64" oder "string" sein.');
+end;
+
+function TDataModulBaseClass.SerializeQuery(Dataset: TDataSet; WithBlob: Boolean): string;
+begin
+  // voll qualifiziert, sonst ruft sich die Methode selbst auf
+  Result := webUtils.SerializeQuery(Dataset, WithBlob, BlobAsStringRequested);
 end;
 
 function TDataModulBaseClass.GetAuthToken: string;

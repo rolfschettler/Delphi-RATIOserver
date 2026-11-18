@@ -1,0 +1,123 @@
+info:
+  name: GET /touristik/getgebuchtfiltered – Buchungen gefiltert
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseURL}}/touristik/getgebuchtfiltered"
+  body:
+    type: json
+    data: |-
+      {
+        "fields": ["nr","vorgang","datum","reisenr","kundennr","personen","gesamtpreis","storniert"],
+        "reisenr": "100",
+        "orderby": "nr"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchungen gefiltert.** Sucht Einträge in `GEBUCHT` – du gibst die Suchkriterien als Felder im Body mit.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/touristik/getgebuchtfiltered` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Suchkriterien (Filter)
+  **Alle Felder außer Blobfeldern und Passwortfeldern können als Filterparameter verwendet werden.** Hier nicht filterbar: `haupttext`.
+
+  So funktioniert die Suche:
+  - Jedes mitgeschickte Feld ist ein Kriterium, z.B. `{"reisenr": "100"}`.
+  - **Mehrere Kriterien müssen alle zutreffen** (UND): `{"reisenr": "100", "kundennr": 10025}`.
+  - **Der Wert muss genau stimmen** – keine Teilsuche, Groß-/Kleinschreibung zählt („bu4“ findet nicht „BU4“).
+  - Datum als `"2026-09-01"` oder mit Uhrzeit `"2026-09-01 08:00:00"`. Bei Feldern mit Uhrzeit findet ein reines Datum nur Einträge um 00:00 Uhr.
+  - Kommazahlen mit Punkt angeben, z.B. `{"gesamtpreis": 1299.5}`.
+  - Ohne Kriterien kommen alle Einträge.
+
+  ### Weitere Angaben (optional)
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `fields` | `"*"` oder Liste, z.B. `["nr","vorgang","reisenr"]` | nein | Welche Felder zurückkommen sollen. `"*"` oder weglassen = alle Felder aus der Liste unten. |
+  | `orderby` | Feldname | nein | Sortierung nach genau einem Feld, aufsteigend. |
+  | `limit` | Zahl | nein | Höchstens so viele Datensätze liefern (zum Blättern). Weglassen = alle. |
+  | `offset` | Zahl | nein | So viele Datensätze überspringen (nur zusammen mit `limit`). Beispiel: `limit` 20 und `offset` 40 = Seite 3. |
+  | `blobformat` | `"string"` | nein | `"string"` = Inhalt von `haupttext` direkt als Text statt Base64. |
+
+  ### Verfügbare Felder (für Filter, `fields` und `orderby`)
+  Alle Felder sind filterbar – **außer `haupttext`** (nur Ausgabe).
+
+  | Feld | Typ |
+  |---|---|
+  | `nr` | Ganzzahl (Buchungsnummer, Schlüssel) |
+  | `vorgang` | Text (max. 20 Zeichen) – Vorgangsnummer, z.B. `"BU4"` |
+  | `datum` | Datum/Uhrzeit – Buchungsdatum |
+  | `reisenr` | Text (max. 20 Zeichen) – Reise aus `REISEN` |
+  | `kundennr` | Ganzzahl – Kennziffer des Kunden (`ADRESSEN.kennziffer`) |
+  | `rechnungan` | Ganzzahl – Rechnungsempfänger |
+  | `anrede` | Text (max. 20 Zeichen) |
+  | `name1`, `name2`, `name3` | Text (je max. 30 Zeichen) |
+  | `land`, `plz` | Text (je max. 15 Zeichen) |
+  | `ort`, `strasse` | Text (je max. 30 Zeichen) |
+  | `telefon1` | Text (max. 25 Zeichen) |
+  | `agenturcode` | Text (max. 8 Zeichen) |
+  | `kennzeichen`, `kategorie` | Text (je max. 15 Zeichen) |
+  | `optionsdatum` | Datum/Uhrzeit |
+  | `gesamtpreis`, `orgpreis`, `gesamtpreisalt` | Kommazahl |
+  | `personen` | Ganzzahl |
+  | `bemerkung`, `text` | Text (je max. 600 Zeichen) |
+  | `direktinkasso`, `storniert`, `verbucht`, `uebernommen`, `sammeln`, `status`, `nachbuchung`, `tgedruckt`, `bgedruckt`, `stornobuchung` | Text (je max. 4 Zeichen), meist `"JA"`/`"NEIN"` |
+  | `geaendert_am` | Datum/Uhrzeit |
+  | `geaendert_von`, `bearbeiter`, `expedient`, `stornodurch` | Text (je max. 30 Zeichen) |
+  | `zuabschlagtext` | Text (max. 30 Zeichen) |
+  | `zuabschlagbetrag` | Kommazahl |
+  | `zuabschlagart` | Text (max. 3 Zeichen) |
+  | `stornodatum`, `rueckkehr`, `rueckfahrt` | Datum/Uhrzeit |
+  | `stationid`, `terminnr`, `vw`, `hinbusnr`, `ruckbusnr`, `stand` | Ganzzahl |
+  | `rueckreisenr`, `stornonr` | Text (je max. 20 Zeichen) |
+  | `stornogrund` | Text (max. 200 Zeichen) |
+  | `haupttext` | Langtext/Datei – **nicht filterbar** |
+  | `textfeld1` | Text (max. 100 Zeichen) |
+  | `datumfeld1` | Datum/Uhrzeit |
+  | `vertrag` | Text (max. 5 Zeichen) |
+  | `fibu_archiv_am` | Datum/Uhrzeit |
+
+  ### Was zurückkommt
+  ```json
+  {
+    "header": {"nr": "ftinteger", ...},
+    "data": [ {"nr": 4, "vorgang": "BU4", "reisenr": "100", "kundennr": 10025, "personen": 6, ...} ]
+  }
+  ```
+  `data` enthält die Datensätze, `header` nennt zu jedem Feld den technischen Typ. **Mit `limit`** sieht die Antwort so aus: `{"total": 123, "limit": 20, "offset": 0, "data": { "header": ..., "data": [...] }}` – `total` ist die Gesamtzahl aller Treffer.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` oder `orderby` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Achtung bei Tippfehlern:** Ein falsch geschriebener Feldname wird einfach ignoriert – dann kommen *alle* Einträge statt der gesuchten.
+  - **`reisenr`, `agenturcode`, `kennzeichen`, `kategorie`** speichert die Datenbank immer in Großbuchstaben – also auch groß suchen.
+  - **Dateien und Texte in `haupttext`** kommen als Base64 (die Datei in Text umgewandelt). Mit `"blobformat": "string"` kommen sie direkt als Text. Nach diesem Feld kann man nicht filtern.
+  - **Personenbezogene Daten:** Buchungen enthalten Name, Anschrift und Telefon des Kunden – Endpunkt nur an berechtigte Rollen vergeben.
+  - Der Body muss mindestens `{}` sein, sonst kommt ein Fehler.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulTouristik.getGebuchtFiltered` in `Shared/DataModuls/DataModulTouristikClass.pas`
+  - Tabelle: `GEBUCHT`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelectFilteredDynamic` der Basisklasse `TDataModulTableBase`; Filter über `CONDITIONS`/`FILTER_PARAMS` (Blob-Feld `haupttext` nur in `ALLOWED`)
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

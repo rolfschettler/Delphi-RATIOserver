@@ -525,11 +525,11 @@ begin
   FRouter.AddRoute('/adressen/updateadressen',       CreateDataModulAdressen, TDataModulAdressen(nil).updateAdresse);
   FRouter.AddRoute('/adressen/deleteadressen',       CreateDataModulAdressen, TDataModulAdressen(nil).deleteAdresse);
 
-  FRouter.AddRoute('/adressen/getkategorien',       CreateDataModulAdressen, TDataModulAdressen(nil).getKategorien);
-  FRouter.AddRoute('/adressen/getkategoriebyid',    CreateDataModulAdressen, TDataModulAdressen(nil).getKategorieById);
-  FRouter.AddRoute('/adressen/insertkategorie',     CreateDataModulAdressen, TDataModulAdressen(nil).insertKategorie);
-  FRouter.AddRoute('/adressen/updatekategorie',     CreateDataModulAdressen, TDataModulAdressen(nil).updateKategorie);
-  FRouter.AddRoute('/adressen/deletekategorie',     CreateDataModulAdressen, TDataModulAdressen(nil).deleteKategorie);
+  FRouter.AddRoute('/adressen/getadrkats',          CreateDataModulAdressen, TDataModulAdressen(nil).getAdrkats);
+  FRouter.AddRoute('/adressen/getadrkatsbyid',      CreateDataModulAdressen, TDataModulAdressen(nil).getAdrkatsById);
+  FRouter.AddRoute('/adressen/insertadrkats',       CreateDataModulAdressen, TDataModulAdressen(nil).insertAdrkats);
+  FRouter.AddRoute('/adressen/updateadrkats',       CreateDataModulAdressen, TDataModulAdressen(nil).updateAdrkats);
+  FRouter.AddRoute('/adressen/deleteadrkats',       CreateDataModulAdressen, TDataModulAdressen(nil).deleteAdrkats);
 
   FRouter.AddRoute('/adressen/getzusatztabelle',         CreateDataModulAdressen, TDataModulAdressen(nil).getZusatztabelle);
   FRouter.AddRoute('/adressen/getzusatztabellefiltered', CreateDataModulAdressen, TDataModulAdressen(nil).getZusatztabelleFiltered);
@@ -555,6 +555,22 @@ begin
   FRouter.AddRoute('/adressen/getadrtochterfiltered', CreateDataModulAdressen, TDataModulAdressen(nil).getAdrtochterFiltered);
   FRouter.AddRoute('/adressen/getadrtochterbyid',     CreateDataModulAdressen, TDataModulAdressen(nil).getAdrtochterById);
 
+  FRouter.AddRoute('/adressen/getadrhistory',         CreateDataModulAdressen, TDataModulAdressen(nil).getAdrhistory);
+  FRouter.AddRoute('/adressen/getadrhistoryfiltered', CreateDataModulAdressen, TDataModulAdressen(nil).getAdrhistoryFiltered);
+  FRouter.AddRoute('/adressen/getadrhistorybyid',     CreateDataModulAdressen, TDataModulAdressen(nil).getAdrhistoryById);
+  FRouter.AddRoute('/adressen/getadrhistorykey',      CreateDataModulAdressen, TDataModulAdressen(nil).getAdrhistoryKey);
+  FRouter.AddRoute('/adressen/insertadrhistory',      CreateDataModulAdressen, TDataModulAdressen(nil).insertAdrhistory);
+  FRouter.AddRoute('/adressen/updateadrhistory',      CreateDataModulAdressen, TDataModulAdressen(nil).updateAdrhistory);
+  FRouter.AddRoute('/adressen/deleteadrhistory',      CreateDataModulAdressen, TDataModulAdressen(nil).deleteAdrhistory);
+
+  FRouter.AddRoute('/adressen/getkontakte',           CreateDataModulAdressen, TDataModulAdressen(nil).getKontakte);
+  FRouter.AddRoute('/adressen/getkontaktefiltered',   CreateDataModulAdressen, TDataModulAdressen(nil).getKontakteFiltered);
+  FRouter.AddRoute('/adressen/getkontaktebyid',       CreateDataModulAdressen, TDataModulAdressen(nil).getKontakteById);
+  FRouter.AddRoute('/adressen/getkontaktekey',        CreateDataModulAdressen, TDataModulAdressen(nil).getKontakteKey);
+  FRouter.AddRoute('/adressen/insertkontakte',        CreateDataModulAdressen, TDataModulAdressen(nil).insertKontakte);
+  FRouter.AddRoute('/adressen/updatekontakte',        CreateDataModulAdressen, TDataModulAdressen(nil).updateKontakte);
+  FRouter.AddRoute('/adressen/deletekontakte',        CreateDataModulAdressen, TDataModulAdressen(nil).deleteKontakte);
+
   //PUBLIC
 
   // Token-autorisiert: der Gast ruft ohne Login direkt aus dem Browser auf.
@@ -579,6 +595,13 @@ begin
 
   //TOURISTIK
   FRouter.AddRoute('/touristik/demo',             CreateDataModulTouristik, TDataModulTouristik(nil).Demo);
+  FRouter.AddRoute('/touristik/getgebucht',         CreateDataModulTouristik, TDataModulTouristik(nil).getGebucht);
+  FRouter.AddRoute('/touristik/getgebuchtfiltered', CreateDataModulTouristik, TDataModulTouristik(nil).getGebuchtFiltered);
+  FRouter.AddRoute('/touristik/getgebuchtbyid',     CreateDataModulTouristik, TDataModulTouristik(nil).getGebuchtById);
+  FRouter.AddRoute('/touristik/getgebuchtkey',      CreateDataModulTouristik, TDataModulTouristik(nil).getGebuchtKey);
+  FRouter.AddRoute('/touristik/insertgebucht',      CreateDataModulTouristik, TDataModulTouristik(nil).insertGebucht);
+  FRouter.AddRoute('/touristik/updategebucht',      CreateDataModulTouristik, TDataModulTouristik(nil).updateGebucht);
+  FRouter.AddRoute('/touristik/deletegebucht',      CreateDataModulTouristik, TDataModulTouristik(nil).deleteGebucht);
 
 
     //FUHRPARK
@@ -839,6 +862,34 @@ begin
   FRouter.AddRoute('/toupac/insertt_reisedetail',      CreateDataModulToupac, TDataModulToupac(nil).insertT_Reisedetail);
   FRouter.AddRoute('/toupac/updatet_reisedetail',      CreateDataModulToupac, TDataModulToupac(nil).updateT_Reisedetail);
   FRouter.AddRoute('/toupac/deletet_reisedetail',      CreateDataModulToupac, TDataModulToupac(nil).deleteT_Reisedetail);
+  FRouter.AddRoute('/toupac/gett_package',             CreateDataModulToupac, TDataModulToupac(nil).getT_Package);
+  FRouter.AddRoute('/toupac/gett_packagefiltered',     CreateDataModulToupac, TDataModulToupac(nil).getT_PackageFiltered);
+  FRouter.AddRoute('/toupac/gett_packagebyid',         CreateDataModulToupac, TDataModulToupac(nil).getT_PackageById);
+  FRouter.AddRoute('/toupac/gett_packagekey',          CreateDataModulToupac, TDataModulToupac(nil).getT_PackageKey);
+  FRouter.AddRoute('/toupac/insertt_package',          CreateDataModulToupac, TDataModulToupac(nil).insertT_Package);
+  FRouter.AddRoute('/toupac/updatet_package',          CreateDataModulToupac, TDataModulToupac(nil).updateT_Package);
+  FRouter.AddRoute('/toupac/deletet_package',          CreateDataModulToupac, TDataModulToupac(nil).deleteT_Package);
+  FRouter.AddRoute('/toupac/gett_packagedetail',         CreateDataModulToupac, TDataModulToupac(nil).getT_Packagedetail);
+  FRouter.AddRoute('/toupac/gett_packagedetailfiltered', CreateDataModulToupac, TDataModulToupac(nil).getT_PackagedetailFiltered);
+  FRouter.AddRoute('/toupac/gett_packagedetailbyid',     CreateDataModulToupac, TDataModulToupac(nil).getT_PackagedetailById);
+  FRouter.AddRoute('/toupac/gett_packagedetailkey',      CreateDataModulToupac, TDataModulToupac(nil).getT_PackagedetailKey);
+  FRouter.AddRoute('/toupac/insertt_packagedetail',      CreateDataModulToupac, TDataModulToupac(nil).insertT_Packagedetail);
+  FRouter.AddRoute('/toupac/updatet_packagedetail',      CreateDataModulToupac, TDataModulToupac(nil).updateT_Packagedetail);
+  FRouter.AddRoute('/toupac/deletet_packagedetail',      CreateDataModulToupac, TDataModulToupac(nil).deleteT_Packagedetail);
+  FRouter.AddRoute('/toupac/gett_katalog',             CreateDataModulToupac, TDataModulToupac(nil).getT_Katalog);
+  FRouter.AddRoute('/toupac/gett_katalogfiltered',     CreateDataModulToupac, TDataModulToupac(nil).getT_KatalogFiltered);
+  FRouter.AddRoute('/toupac/gett_katalogbyid',         CreateDataModulToupac, TDataModulToupac(nil).getT_KatalogById);
+  FRouter.AddRoute('/toupac/gett_katalogkey',          CreateDataModulToupac, TDataModulToupac(nil).getT_KatalogKey);
+  FRouter.AddRoute('/toupac/insertt_katalog',          CreateDataModulToupac, TDataModulToupac(nil).insertT_Katalog);
+  FRouter.AddRoute('/toupac/updatet_katalog',          CreateDataModulToupac, TDataModulToupac(nil).updateT_Katalog);
+  FRouter.AddRoute('/toupac/deletet_katalog',          CreateDataModulToupac, TDataModulToupac(nil).deleteT_Katalog);
+  FRouter.AddRoute('/toupac/gett_agenturen',           CreateDataModulToupac, TDataModulToupac(nil).getT_Agenturen);
+  FRouter.AddRoute('/toupac/gett_agenturenfiltered',   CreateDataModulToupac, TDataModulToupac(nil).getT_AgenturenFiltered);
+  FRouter.AddRoute('/toupac/gett_agenturenbyid',       CreateDataModulToupac, TDataModulToupac(nil).getT_AgenturenById);
+  FRouter.AddRoute('/toupac/gett_agenturenkey',        CreateDataModulToupac, TDataModulToupac(nil).getT_AgenturenKey);
+  FRouter.AddRoute('/toupac/insertt_agenturen',        CreateDataModulToupac, TDataModulToupac(nil).insertT_Agenturen);
+  FRouter.AddRoute('/toupac/updatet_agenturen',        CreateDataModulToupac, TDataModulToupac(nil).updateT_Agenturen);
+  FRouter.AddRoute('/toupac/deletet_agenturen',        CreateDataModulToupac, TDataModulToupac(nil).deleteT_Agenturen);
 
 
 
@@ -874,6 +925,9 @@ begin
   //STOREDPROCEDURES
   FRouter.AddRoute('/storedprocedures/demo',         CreateDataModulStoredProcedures, TDataModulStoredProcedures(nil).Demo);
   FRouter.AddRoute('/storedprocedures/sp_zahlungen', CreateDataModulStoredProcedures, TDataModulStoredProcedures(nil).SP_Zahlungen);
+  FRouter.AddRoute('/storedprocedures/buildgsfibu',     CreateDataModulStoredProcedures, TDataModulStoredProcedures(nil).BuildGSFibu);
+  FRouter.AddRoute('/storedprocedures/gutscheinstorno', CreateDataModulStoredProcedures, TDataModulStoredProcedures(nil).GutscheinStorno);
+  FRouter.AddRoute('/storedprocedures/gegenbuchen',     CreateDataModulStoredProcedures, TDataModulStoredProcedures(nil).GegenBuchen);
 
   //FRAGEBOGEN
   FRouter.AddRoute('/fragebogen/demo', CreateDataModulFragebogen, TDataModulFragebogen(nil).Demo);

@@ -1,0 +1,95 @@
+info:
+  name: GET /adressen/getkontaktefiltered – Kontakte gefiltert
+  type: http
+  seq: 41
+
+http:
+  method: GET
+  url: "{{baseURL}}/adressen/getkontaktefiltered"
+  body:
+    type: json
+    data: |-
+      {
+        "fields": "*",
+        "kennziffer": 10003,
+        "orderby": "nr"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Kontakte gefiltert.** Sucht Einträge in `KONTAKTE` – du gibst die Suchkriterien als Felder im Body mit.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/adressen/getkontaktefiltered` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Suchkriterien (Filter)
+  **Alle Felder außer Blobfeldern und Passwortfeldern können als Filterparameter verwendet werden.** Diese Tabelle hat keine solchen Felder – alle Felder sind filterbar.
+
+  So funktioniert die Suche:
+  - Jedes mitgeschickte Feld ist ein Kriterium, z.B. `{"kennziffer": 10003}`.
+  - **Mehrere Kriterien müssen alle zutreffen** (UND): `{"kennziffer": 10003, "hauptkontakt": "JA"}`.
+  - **Der Wert muss genau stimmen** – keine Teilsuche, Groß-/Kleinschreibung zählt („ja“ findet nicht „JA“).
+  - Datum als `"2026-09-01"` oder mit Uhrzeit `"2026-09-01 08:00:00"`. Bei Feldern mit Uhrzeit findet ein reines Datum nur Einträge um 00:00 Uhr.
+  - Ohne Kriterien kommen alle Einträge.
+
+  ### Weitere Angaben (optional)
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `fields` | `"*"` oder Liste, z.B. `["nr","kennziffer","verbindung"]` | nein | Welche Felder zurückkommen sollen. `"*"` oder weglassen = alle Felder aus der Liste unten. |
+  | `orderby` | Feldname | nein | Sortierung nach genau einem Feld, aufsteigend. |
+  | `limit` | Zahl | nein | Höchstens so viele Datensätze liefern (zum Blättern). Weglassen = alle. |
+  | `offset` | Zahl | nein | So viele Datensätze überspringen (nur zusammen mit `limit`). Beispiel: `limit` 20 und `offset` 40 = Seite 3. |
+
+  ### Verfügbare Felder (für Filter, `fields` und `orderby`)
+  | Feld | Typ |
+  |---|---|
+  | `nr` | Ganzzahl |
+  | `kennziffer` | Ganzzahl – Kennziffer der Adresse (`ADRESSEN.kennziffer`) |
+  | `verbindung` | Text (max. 400 Zeichen) – z.B. Telefonnummer oder E-Mail-Adresse |
+  | `bemerkung` | Text (max. 60 Zeichen) |
+  | `ansprechperson` | Text (max. 40 Zeichen) |
+  | `hauptkontakt` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `newsletter` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `newsletter_einverstaendnis_am` | Datum/Uhrzeit |
+  | `art` | Text (max. 12 Zeichen) – Art der Verbindung |
+
+  ### Was zurückkommt
+  ```json
+  {
+    "header": {"nr": "ftinteger", ...},
+    "data": [ {"nr": 42, "kennziffer": 10003, "verbindung": "Text", "art": "Text", ...} ]
+  }
+  ```
+  `data` enthält die Datensätze, `header` nennt zu jedem Feld den technischen Typ. **Mit `limit`** sieht die Antwort so aus: `{"total": 123, "limit": 20, "offset": 0, "data": { "header": ..., "data": [...] }}` – `total` ist die Gesamtzahl aller Treffer.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` oder `orderby` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Achtung bei Tippfehlern:** Ein falsch geschriebener Feldname wird einfach ignoriert – dann kommen *alle* Einträge statt der gesuchten.
+  - **Suche nach `verbindung`** (z.B. E-Mail-Adresse) funktioniert nur bei exakter Schreibweise inkl. Groß-/Kleinschreibung.
+  - **Personenbezogene Daten:** Die Tabelle enthält Kontaktdaten – Endpunkt nur an berechtigte Rollen vergeben.
+  - Der Body muss mindestens `{}` sein, sonst kommt ein Fehler.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulAdressen.getKontakteFiltered` in `Shared/DataModuls/DataModulAdressenClass.pas`
+  - Tabelle: `KONTAKTE`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelectFilteredDynamic` der Basisklasse `TDataModulTableBase`; Filter über `CONDITIONS`/`FILTER_PARAMS`
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

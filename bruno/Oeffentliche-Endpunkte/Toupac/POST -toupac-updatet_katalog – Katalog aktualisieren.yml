@@ -1,0 +1,81 @@
+info:
+  name: POST /toupac/updatet_katalog – Katalog aktualisieren
+  type: http
+  seq: 95
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/updatet_katalog"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42,
+        "bezeichnung": "Neue Bezeichnung"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Katalog aktualisieren.** Ändert einen vorhandenen Eintrag in `T_KATALOG`. Gefunden wird er über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/updatet_katalog` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag geändert wird. |
+  | weitere Felder | siehe Liste | mind. eins | Nur die mitgeschickten Felder werden geändert. `null` macht ein Feld leer. |
+
+  ### Änderbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `bezeichnung` | Text (max. 60 Zeichen) |
+  | `code` | Text (max. 40 Zeichen) – siehe Hinweis unten |
+  | `jahr` | Ganzzahl |
+  | `gueltigvon` | Datum/Uhrzeit |
+  | `gueltigbis` | Datum/Uhrzeit |
+  | `intern` | Text (max. 4 Zeichen) – `"JA"` oder `"NEIN"` |
+  | `aktiv` | Text (max. 5 Zeichen) |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. Text zu lang für das Feld oder Buchstaben in einem Zahlenfeld.
+  - **400 mit „ERR:001 Der Code kann nicht mehr geändert werden“** – `code` darf nicht mehr geändert werden, sobald zu einer Reise dieses Katalogs Reiseleistungen existieren.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nur mitgeschickte Felder werden geändert**, alle anderen bleiben, wie sie sind.
+  - **`code` ist ab der ersten Reiseleistung gesperrt** (siehe Fehler oben).
+  - **`intern` wird automatisch gesetzt:** Alles außer `"JA"` wird zu `"NEIN"` – das passiert bei jeder Änderung, auch wenn `intern` nicht mitgeschickt wird.
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch bei einem falschen oder fehlenden `nr` kommt `{"status": "OK"}` – geändert wurde dann aber nichts.
+  - `nr` selbst lässt sich hier nicht ändern.
+  - **Unbekannte Felder werden ohne Meldung ignoriert** – ein Tippfehler im Feldnamen fällt also nicht auf.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.updateT_Katalog` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_KATALOG`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoUpdate` der Basisklasse `TDataModulTableBase`
+  - Trigger `TU_T_KATALOG` (Exception `CODEMODIFYERR` bei Code-Änderung, wenn `T_KATALOGREISE` → `T_REISELEISTUNGEN` existieren; normalisiert `intern`), `TUA_T_KATALOG` (CHANGELOG-Eintrag `U`, falls aktiv)
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>
