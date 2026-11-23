@@ -353,6 +353,9 @@ begin
   Connection.Params.Values['server'] := TConfigFile.GetConfigValue('DB', 'server');
   Connection.Params.Values['port'] := TConfigFile.GetConfigValue('DB', 'port');
 
+  Connection.Params.Values['SQLDialect'] := '1';
+
+
   if Connection.Params.database = '' then
     raise Exception.Create('Der Parameter [database] fehlt');
   if Connection.Params.UserName = '' then

@@ -1,9 +1,9 @@
-﻿object ReportForm: TReportForm
+object ReportForm: TReportForm
   OnCreate = FormCreate
   Height = 444
   Width = 1032
   object FastReport: TfrxReport
-    Version = '2025.1.1'
+    Version = '2026.1.0'
     DotMatrixReport = False
     EngineOptions.SilentMode = True
     EngineOptions.NewSilentMode = simSilent
@@ -26,6 +26,7 @@
     Datasets = <>
     Variables = <>
     Style = <>
+    Watermarks = <>
     object Data: TfrxDataPage
       Height = 1000.000000000000000000
       Width = 1000.000000000000000000
@@ -55,13 +56,11 @@
     ShowProgress = True
     OverwritePrompt = False
     DataOnly = False
-    EmbedFontsIfProtected = False
     InteractiveFormsFontSubset = 'A-Z,a-z,0-9,#43-#47 '
     OpenAfterExport = False
     PrintOptimized = False
     Outline = False
     Background = True
-    HTMLTags = True
     Quality = 95
     Author = 'FastReport'
     Subject = 'FastReport PDF export'
@@ -76,6 +75,7 @@
     PdfA = False
     PDFStandard = psNone
     PDFVersion = pv17
+    PDFColorSpace = csDeviceRGB
     Left = 484
     Top = 40
   end
@@ -153,6 +153,7 @@
   end
   object VorlagenQuery: TIBQuery
     Database = IBDatabase1
+    Transaction = IBDatabase1.InternalPrecommitted
     BufferChunks = 1000
     CachedUpdates = False
     ParamCheck = True
@@ -175,16 +176,19 @@
         DataType = ftWideString
         Name = 'BEREICH'
         ParamType = ptUnknown
+        IncludeMilliseconds = False
       end
       item
         DataType = ftWideString
         Name = 'ART'
         ParamType = ptUnknown
+        IncludeMilliseconds = False
       end
       item
         DataType = ftWideString
         Name = 'NAME'
         ParamType = ptUnknown
+        IncludeMilliseconds = False
       end>
   end
 end
