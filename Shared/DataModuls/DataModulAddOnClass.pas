@@ -867,8 +867,10 @@ begin
     QCheck.Close;
 
     QGen.Connection := Connection;
-    QGen.SQL.Text := 'SELECT GEN_ID(' + GeneratorName + ', CAST(:increment AS INTEGER)) AS val FROM RDB$DATABASE';
-    QGen.ParamByName('increment').AsInteger := Increment;
+//    QGen.SQL.Text := 'SELECT GEN_ID(' + GeneratorName + ', CAST(:increment AS INTEGER)) AS val FROM RDB$DATABASE';
+//    QGen.ParamByName('increment').AsInteger := Increment;
+    QGen.SQL.Text := 'SELECT GEN_ID(' + GeneratorName + ', '+IntToStr(increment)+ ') AS val FROM RDB$DATABASE';
+
     QGen.Open;
 
     Response.ContentType := 'application/json';
