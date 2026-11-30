@@ -11,8 +11,8 @@ Vor jeder CRUD- oder Controller-Aufgabe ZUERST `ClaudeCodeInstructions.md` lesen
 4. Keine anderen Projektdateien als Referenz konsultieren.
 
 **Pattern 1 – CRUD-Generierung:**
-- DB-Struktur per curl abrufen: `curl -H "Authorization: Bearer <token>" "http://localhost/ibapi/tablestructure?table=TABELLENNAME"`
-- Token steht in `ClaudeCodePatterns/token.local.txt`
+- DB-Struktur per `isql.exe` abrufen (Standard): `SHOW TABLE TABELLENNAME;` — Aufruf siehe `ClaudeCodeInstructions.md` Schritt 1, Regeln siehe „Datenbankzugriff per isql“
+- Ausweichweg, nur wenn `isql.exe`/`config.ini` fehlt oder keine Verbindung möglich ist: `curl -H "Authorization: Bearer <token>" "http://localhost/ibapi/tablestructure?table=TABELLENNAME"` (Token steht in `ClaudeCodePatterns/token.local.txt`)
 - Methoden: `get[Entity]Key`, `get[Entity]`, `get[Entity]Filtered`, `get[Entity]ById`, `insert[Entity]`, `update[Entity]`, `delete[Entity]`
 - Achtung: Key-Methode heißt `get[Entity]Key` — NICHT `getNextKey`
 - Entity-Name = exakter Tabellenname (inkl. Präfix): Tabelle `T_VORGANG` → Entity `T_Vorgang` → Methoden `getT_Vorgang`, `insertT_Vorgang` etc.; Routen `/gett_vorgang`, `/insertt_vorgang` etc.
@@ -31,6 +31,13 @@ Vor jeder CRUD- oder Controller-Aufgabe ZUERST `ClaudeCodeInstructions.md` lesen
 - Neue Dateien anlegen statt in bestehende einfügen
 - Bestehende Methoden modifizieren
 - Body-Parameter manuell parsen (`ParseJSONObject(Request.Content)` + `try/finally`) statt `isParamFromBody`/`getParamFromBody` der Basisklasse zu nutzen
+
+## Datenbankzugriff per isql (gilt für alle Entwickler)
+- Werden Metadaten der InterBase-Datenbank benötigt: `isql.exe` benutzen (`-sqldialect 1`).
+- Zugangsdaten dürfen immer aus `cgi-config\config.ini`, Abschnitt `[DB]`, gelesen werden. Passwort über `ISC_USER`/`ISC_PASSWORD` übergeben, nie ausgeben oder committen.
+- Lesender Zugriff: selbstständig, ohne Rückfrage.
+- Schreibender Zugriff: nur, wenn der Benutzer direkt oder indirekt darum bittet.
+- Die in der `config.ini` eingetragene Datenbank enthält ausschließlich Testdaten; Änderungen daran sind kein Risiko.
 
 ## JSON Parsing
 In `Shared\webUtils.pas` existiert die Funktion `ParseJSONObject(const AJson: string): TJSONObject`.

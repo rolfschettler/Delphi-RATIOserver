@@ -28,6 +28,20 @@
 
 Claude Code MUSS immer zuerst die DB-Struktur ermitteln.
 
+**Standard: `isql.exe`** (InterBase, liegt im `bin`-Verzeichnis von InterBase bzw.
+RAD Studio). Die Zugangsdaten kommen aus `cgi-config/config.ini`, Abschnitt `[DB]`
+(lokal pro Entwickler, NICHT Teil des Git-Repos). Immer neu auslesen, das
+Passwort nie ausgeben. Aufruf aus dem Projektverzeichnis (Git Bash):
+
+```bash
+ini() { tr -d '\r' < cgi-config/config.ini | awk -v k="$1" '/^\[/{s=($0=="[DB]")} s && index($0,k"=")==1 {print substr($0,length(k)+2); exit}'; }
+export ISC_USER="$(ini username)" ISC_PASSWORD="$(ini password)"
+printf '%s\n' 'SHOW TABLE TABELLENNAME;' 'QUIT;' | isql -sqldialect 1 "$(ini server)/$(ini port):$(ini database)"
+```
+
+**Ausweichweg: `curl`** – nur wenn `isql.exe` oder `cgi-config/config.ini` fehlt
+oder die Verbindung per `isql` nicht zustande kommt.
+
 **Token:** Wird aus `ClaudeCodePatterns/token.local.txt` gelesen (diese Datei
 ist personenbezogen, NICHT Teil des Git-Repos und enthält pro Entwickler
 einen eigenen gültigen Token).
@@ -67,36 +81,37 @@ Muster (Beispiel Adressen):
 FRouter.AddRoute('/adressen/getadressen', CreateDataModulAdressen, TDataModulAdressen(nil).getAdressen);
 FRouter.AddRoute('/adressen/getadressenfiltered', CreateDataModulAdressen, TDataModulAdressen(nil).getAdressenFiltered);
 FRouter.AddRoute('/adressen/getadressebyid', CreateDataModulAdressen, TDataModulAdressen(nil).getAdresseById);
-FRouter.AddRoute('/adressen/getnextkey', CreateDataModulAdressen, TDataModulAdressen(nil).getNextKey);
+FRouter.AddRoute('/adressen/getadressenkey', CreateDataModulAdressen, TDataModulAdressen(nil).getAdressenKey);
 FRouter.AddRoute('/adressen/insertadresse', CreateDataModulAdressen, TDataModulAdressen(nil).insertAdresse);
 FRouter.AddRoute('/adressen/updateadresse', CreateDataModulAdressen, TDataModulAdressen(nil).updateAdresse);
 FRouter.AddRoute('/adressen/deleteadresse', CreateDataModulAdressen, TDataModulAdressen(nil).deleteAdresse);
 ```
 
-### Schritt 5: Postman-Delta-Collection erstellen (automatisch)
+### Schritt 5: Bruno-Delta-Collection erstellen (automatisch)
 
 Nach Abschluss von Schritt 3 (unabhängig von Schritt 4, da Routes manuell
-ergänzt werden) erstellt Claude Code **automatisch** eine Postman Collection
-JSON für die in dieser Session neu erstellten Endpunkte.
+ergänzt werden) erstellt Claude Code **automatisch** eine Bruno-Collection
+(OpenCollection-YAML) für die in dieser Session neu erstellten Endpunkte.
 
 **Vorgaben:**
-- Schema-Version: Postman Collection v2.1.0
-- Speicherort: `postman/`
-- Dateiname: `<NAME>_<JJJJ-MM-TT>.postman_collection.json`
+- Format, Auth, Variablen, Dateinamen und docs: verbindlich ist der Abschnitt
+  „Bruno Collections“ in `CLAUDE.md`. Kein `.bru`, kein Postman, keine `.env`.
+- Speicherort: Ordner `bruno/<NAME>_<JJJJ-MM-TT>/`
   - `<NAME>` = Inhalt von `ClaudeCodePatterns/dev.local.txt` (Vorname des
     aktuellen Bearbeiters). Falls diese Datei fehlt oder leer ist: nachfragen,
     NICHT raten.
   - `<JJJJ-MM-TT>` = heutiges Datum
-- Collection-Variable `{{baseUrl}}` verwenden, Wert: `http://localhost/ratioserver`
-- **Nur** die in dieser Session neu hinzugefügten Endpunkte enthalten –
-  keine bestehenden Endpunkte erneut exportieren
-- Ordnerstruktur innerhalb der Collection nach Ressource (z.B. `Adressen`)
+- Collection-Variable `{{baseURL}}` verwenden, Wert: `http://localhost/ibapi`
+- **Nur** die in dieser Session neu hinzugefügten Endpunkte (plus Login-Request
+  für den Token) enthalten – keine bestehenden Endpunkte erneut exportieren
+- Ordnerstruktur innerhalb der Collection nach Ressource (z.B. `1 – Adressen`)
 - Für `insert`/`update`-Endpunkte: Beispiel-Request-Body als JSON, basierend
   auf den tatsächlichen Feldern aus der Tabellenstruktur (Schritt 1)
-- Für `getById`/`delete`: Beispiel-Parameter (z.B. `id`)
-- Kurze Beschreibung je Request (was macht der Endpunkt)
+- Für `getById`/`delete`: feste Beispielwerte, keine ID-Variablen
+- Endpunkte mit LocalOnly=false zusätzlich in `bruno/Oeffentliche-Endpunkte`
+  aufnehmen
 
-Diese Datei wird **immer ohne separate Aufforderung** erzeugt, sobald neue
+Diese Collection wird **immer ohne separate Aufforderung** erzeugt, sobald neue
 CRUD-Endpunkte nach diesem Pattern gebaut wurden.
 
 ---
@@ -108,7 +123,7 @@ CRUD-Endpunkte nach diesem Pattern gebaut wurden.
 **Referenz-Datei:** `ClaudeCodePatterns/DataModulWhateverClass.pas`
 
 **Methoden, die generiert werden:**
-- `getNextKey()` → Sequence-Wert abrufen
+- `get[Entity]Key()` → Sequence-Wert abrufen
 - `get[Entity]()` → Alle Records
 - `get[Entity]Filtered()` → Mit Filter
 - `get[Entity]ById(Id)` → Ein Record
@@ -118,7 +133,7 @@ CRUD-Endpunkte nach diesem Pattern gebaut wurden.
 
 **Fragen an dich (falls nicht genannt):**
 1. Zieldatei-Name (z.B. `DataModulKundenController`)
-2. Sequence-Name für `getNextKey()` (z.B. `GEN_KUNDEN_ID`)
+2. Sequence-Name für `get[Entity]Key()` (z.B. `GEN_KUNDEN_ID`)
 
 ---
 
@@ -142,8 +157,8 @@ geparst und leak-sicher freigegeben):
 ## Häufige Fehler (Blacklist)
 
 ### ❌ Fehler 1: Methodennamen variieren
-**Falsch:** `getTeilnehmerNextNr`, `GetTeilnehmerSequence`
-**Richtig:** `getNextKey` (immer gleich)
+**Falsch:** `getTeilnehmerNextNr`, `GetTeilnehmerSequence`, `getNextKey`
+**Richtig:** `getTeilnehmerKey` (immer `get[Entity]Key`)
 
 ### ❌ Fehler 2: Andere Dateien als Referenz
 **Falsch:** "Ich kopiere das Pattern aus DataModulIncomingClass.pas"
@@ -157,9 +172,9 @@ geparst und leak-sicher freigegeben):
 **Falsch:** Existierende `getAdressen()`-Methode modifizieren
 **Richtig:** Neue Methoden dazufügen
 
-### ❌ Fehler 5: Postman-Export vergessen oder bestehende Endpunkte mit exportieren
-**Falsch:** Keine Postman-Datei erzeugen, oder alle Endpunkte der Zieldatei exportieren
-**Richtig:** Automatisch `postman/<Name>_<Datum>.postman_collection.json` nur mit den neuen Endpunkten dieser Session
+### ❌ Fehler 5: Bruno-Collection vergessen oder bestehende Endpunkte mit exportieren
+**Falsch:** Keine Bruno-Collection erzeugen, oder alle Endpunkte der Zieldatei exportieren
+**Richtig:** Automatisch `bruno/<Name>_<Datum>/` nur mit den neuen Endpunkten dieser Session
 
 ### ❌ Fehler 6: Body-Parameter manuell parsen
 **Falsch:** `Body := ParseJSONObject(Request.Content)` + `try/finally` im Handler
@@ -171,10 +186,10 @@ geparst und leak-sicher freigegeben):
 
 ✅ **MÜSSEN:**
 - Pattern-Datei als einzige Referenz nutzen
-- Tabellenstruktur vor Codegenerierung abrufen (curl)
+- Tabellenstruktur vor Codegenerierung abrufen (Standard: isql, Ausweichweg: curl)
 - Methodennamen exakt wie im Pattern
 - Zieldatei und Sequence-Name fragen (falls nicht genannt)
-- Postman-Delta-Collection für neue Endpunkte automatisch erstellen (Schritt 5)
+- Bruno-Delta-Collection für neue Endpunkte automatisch erstellen (Schritt 5)
 
 ❌ **DÜRFEN NICHT:**
 - Neue .pas oder .dfm Dateien erstellen
@@ -182,11 +197,13 @@ geparst und leak-sicher freigegeben):
 - Andere Dateien im Projekt konsultieren
 - Methodennamen variieren
 - Business-Logik hinzufügen (nur CRUD)
-- Bestehende Endpunkte erneut in die Postman-Collection aufnehmen
+- Bestehende Endpunkte erneut in die Bruno-Delta-Collection aufnehmen
 
 ---
 
 ## Setup: Token-Datei (einmalig pro Entwickler)
+
+Wird nur für den Ausweichweg `curl` benötigt (siehe Schritt 1).
 
 1. `ClaudeCodePatterns/token.local.txt.example` kopieren nach
    `ClaudeCodePatterns/token.local.txt`
@@ -214,8 +231,8 @@ committed.
    ClaudeCodePatterns/dev.local.txt
    ```
 
-Dient dazu, dass Claude Code beim Erzeugen der Postman-Delta-Collection
-(Schritt 5) automatisch den richtigen Namen für den Dateinamen verwendet,
+Dient dazu, dass Claude Code beim Erzeugen der Bruno-Delta-Collection
+(Schritt 5) automatisch den richtigen Namen für den Ordnernamen verwendet,
 ohne jedes Mal nachfragen zu müssen.
 
 
