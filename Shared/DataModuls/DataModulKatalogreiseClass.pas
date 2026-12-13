@@ -160,6 +160,10 @@ type
     FBereich: String;
     FComInitialisiert: Boolean;
     FVorbereitet: Boolean;
+    FBildQuery: TFDQuery; // Lädt T_BILDTEXT.BILD für die Base64-Ausgabe (lazy, Owner = Self)
+    function BildAlsBase64(BildNr: Integer): string;
+    function BilderInXmlEinsetzen(const Xml: string): string;
+    procedure BilderInJsonEinsetzen(Value: TJSONValue);
     procedure MinustageAnwenden;
     procedure KatalogVorbereiten;
     function XmlNachJson(const Xml: string): TJSONObject;
@@ -198,7 +202,8 @@ function CreateDataModulKatalogreise(Request: TWebRequest; Response: TWebRespons
 implementation
 
 uses
-  webutils, Winapi.Windows, Winapi.RichEdit, Winapi.ActiveX, StrUtils, Variants, Math, DateUtils;
+  webutils, Winapi.Windows, Winapi.RichEdit, Winapi.ActiveX, StrUtils, Variants, Math, DateUtils,
+  System.Generics.Collections; // für Inline-Expansion von TJSONArray/TJSONObject-Zugriffen (H2443)
 
 function CreateDataModulKatalogreise(Request: TWebRequest; Response: TWebResponse): TObject;
 begin
@@ -578,6 +583,12 @@ end;
 function TPreisCalculator.BerechneLeistungsPreis(LeistungsNr: Integer; von, bis: TDateTime; Personen: Integer; CheckOffset: Boolean;
   PreisTyp: string = 'VK'; ForceCheckOffset: Boolean = False; vEKRefNr: Integer = 0; vEKRefTable: string = ''): TPreisRec;
 begin
+  // Result initialisieren: bei EK mit anderer RefTable wird Result.Preis unten gelesen, bevor es zugewiesen ist
+  Result.Preis := 0;
+  Result.Preisindex := '';
+  Result.Berechnungsart := '';
+  Result.Info := '';
+
   if (PreisTyp = 'EK') and (vEKRefTable <> '') then
   begin
     if (vEKRefTable = 'T_VORGANG') or (vEKRefTable = 'T_KATALOGREISE') then
@@ -1170,6 +1181,96 @@ begin
   end;
 end;
 
+function TDataModulKatalogreise.BildAlsBase64(BildNr: Integer): string;
+// Liefert das Bild (T_BILDTEXT.BILD) zur Nummer Base64-kodiert ohne Zeilenumbrüche, '' wenn nicht vorhanden.
+begin
+  Result := '';
+  if FBildQuery = nil then
+  begin
+    FBildQuery := TFDQuery.Create(Self);
+    FBildQuery.Connection := Connection;
+    FBildQuery.SQL.Text := 'SELECT BILD FROM T_BILDTEXT WHERE NR = :NR';
+    FBildQuery.ParamByName('NR').DataType := ftInteger;
+  end;
+  FBildQuery.Close;
+  FBildQuery.ParamByName('NR').AsInteger := BildNr;
+  FBildQuery.Open;
+  try
+    if not FBildQuery.IsEmpty then
+      Result := BlobToBase64(FBildQuery.FieldByName('BILD'));
+  finally
+    FBildQuery.Close;
+  end;
+end;
+
+// Bilder werden erst ganz am Ende eingesetzt (nach InsertPakete bzw. nach der JSON-Umwandlung).
+// So liegen die Base64-Daten nicht in jedem Zwischenschritt (XML-String, DOMs, JSON) mehrfach im Speicher,
+// und Get_XMLkatalogdetail/Get_ImageList liefern weiterhin Bildnummern.
+// Bild-Knoten = "bild" mit Geschwister "bildtextref" (alle Bild-Collections, B.NR AS BILD).
+
+function TDataModulKatalogreise.BilderInXmlEinsetzen(const Xml: string): string;
+
+  procedure Durchlaufe(const Node: IXMLNode);
+  var
+    i: Integer;
+    Kind: IXMLNode;
+    Nr: Integer;
+  begin
+    for i := 0 to Node.ChildNodes.Count - 1 do
+    begin
+      Kind := Node.ChildNodes[i];
+      if Kind.NodeType <> ntElement then
+        Continue;
+      if SameText(Kind.NodeName, 'bild') and (Node.ChildNodes.FindNode('bildtextref') <> nil) then
+      begin
+        Nr := StrToIntDef(Kind.Text, 0);
+        if Nr > 0 then
+          Kind.Text := BildAlsBase64(Nr);
+      end
+      else
+        Durchlaufe(Kind);
+    end;
+  end;
+
+var
+  Doc: IXMLDocument;
+begin
+  Doc := TXMLDocument.Create(nil);
+  Doc.LoadFromXML(Xml);
+  Doc.Active := True;
+  if Doc.DocumentElement <> nil then
+    Durchlaufe(Doc.DocumentElement);
+  Result := Doc.XML.Text;
+end;
+
+procedure TDataModulKatalogreise.BilderInJsonEinsetzen(Value: TJSONValue);
+var
+  i: Integer;
+  Obj: TJSONObject;
+  BildPaar: TJSONPair;
+  Nr: Integer;
+begin
+  if Value is TJSONArray then
+  begin
+    for i := 0 to TJSONArray(Value).Count - 1 do
+      BilderInJsonEinsetzen(TJSONArray(Value).Items[i]);
+  end
+  else if Value is TJSONObject then
+  begin
+    Obj := TJSONObject(Value);
+    BildPaar := Obj.Get('bild');
+    if (BildPaar <> nil) and (BildPaar.JsonValue is TJSONString) and (Obj.Get('bildtextref') <> nil) then
+    begin
+      Nr := StrToIntDef(BildPaar.JsonValue.Value, 0);
+      if Nr > 0 then
+        BildPaar.JsonValue := TJSONString.Create(BildAlsBase64(Nr)); // Setter gibt den alten Wert frei
+    end;
+    for i := 0 to Obj.Count - 1 do
+      if Obj.Pairs[i] <> BildPaar then
+        BilderInJsonEinsetzen(Obj.Pairs[i].JsonValue);
+  end;
+end;
+
 procedure TDataModulKatalogreise.OnvalidateFieldXML(Sender: TObject; Node: IXmlNode);
 var
   NewNode: IXmlNode;
@@ -1368,6 +1469,7 @@ var
   PaketNr: string;
   curvon, von, bis, curbis: string;
   paketbezeichnung: string;
+  vonDatum, bisDatum: TDateTime;
 begin
   preis := 0;
   PaketNr := '';
@@ -1392,67 +1494,60 @@ begin
   if preis_collectionNode = nil then
     Exit;
 
-  try
-    for i := 0 to preis_collectionNode.ChildNodes.count - 1 do
+  // Kein pauschales except mehr: fehlende Knoten/Attribute und ungültige Zahlen werden einzeln
+  // übersprungen, echte Fehler gehen an den Aufrufer (statt stillschweigend "auf Anfrage").
+  for i := 0 to preis_collectionNode.ChildNodes.count - 1 do
+  begin
+    childNode := preis_collectionNode.ChildNodes[i];
+    if Uppercase(childNode.NodeName) <> 'PREIS' then // *PREIS*
+      Continue;
+
+    curvon := '';
+    curbis := '';
+    if childNode.ChildNodes.FindNode('von') <> nil then
+      curvon := childNode.ChildNodes.FindNode('von').Text; // Von-Datum merken
+    if childNode.ChildNodes.FindNode('bis') <> nil then
+      curbis := childNode.ChildNodes.FindNode('bis').Text; // Bis-Datum merken
+
+    paketeNode := childNode.ChildNodes.FindNode('paket_collection');
+    if paketeNode = nil then
+      Continue;
+
+    for j := 0 to paketeNode.ChildNodes.count - 1 do
     begin
-      childNode := preis_collectionNode.ChildNodes[i];
-      if Uppercase(childNode.NodeName) = 'PREIS' then // *PREIS*
+      paketNode := paketeNode.ChildNodes[j];
+      if paketNode.NodeType <> ntElement then
+        Continue;
+      if SameText(VarToStr(paketNode.Attributes['ZUSATZLEISTUNG']), 'TRUE') then
+        Continue;
+      paketpreisnode := paketNode.ChildNodes.FindNode('paketpreis');
+      if (paketpreisnode = nil) or not TryStrToFloat(paketpreisnode.Text, curpreis) then
+        Continue;
+      if (curpreis > 0) and ((preis = 0) or (curpreis < preis)) then
       begin
-        if childNode.ChildNodes.FindNode('von') <> nil then
-        begin
-          curvon := childNode.ChildNodes.FindNode('von').Text; // Von-Datum merken
-          curbis := childNode.ChildNodes.FindNode('bis').Text; // Bis-Datum merken
-        end;
-        paketeNode := childNode.ChildNodes['paket_collection'];
-        if paketeNode <> nil then
-          for j := 0 to paketeNode.ChildNodes.count - 1 do
-          begin
-            paketNode := paketeNode.ChildNodes[j];
-            if Uppercase(paketNode.Attributes['ZUSATZLEISTUNG']) = 'TRUE' then
-              continue;
-            paketpreisnode := paketNode.ChildNodes.FindNode('paketpreis');
-            if paketpreisnode <> nil then
-            begin
-              if paketpreisnode.Text <> '' then
-              begin
-                curpreis := StrToFloat(paketpreisnode.Text);
-                if (curpreis > 0) and ((preis = 0) or (curpreis < preis)) then
-                begin
-                  paketbezeichnung := paketNode.ChildNodes.FindNode('bezeichnung').Text;
-                  von := curvon;
-                  bis := curbis;
-                  preis := curpreis;
-                  PaketNr := paketpreisnode.Attributes['paketnr'];
-                end;
-              end;
-            end;
-          end;
+        if paketNode.ChildNodes.FindNode('bezeichnung') <> nil then
+          paketbezeichnung := paketNode.ChildNodes.FindNode('bezeichnung').Text
+        else
+          paketbezeichnung := '';
+        von := curvon;
+        bis := curbis;
+        preis := curpreis;
+        PaketNr := VarToStr(paketpreisnode.Attributes['paketnr']);
       end;
     end;
-    // Knoten mit günstigstem Paket anfügen
-    if preis > 0 then
-    begin
-      childNode := reiseNode.AddChild('abpreis');
-      childNode.AddChild('abreisedatum').Text := von;
-      childNode.AddChild('reiseende').Text := bis;
-      If (von <> '') and (bis <> '') then
-        try
-          childNode.AddChild('tage').Text := Inttostr(Round(StrToDate(bis) - StrToDate(von)) + 1);
-        except
-        end;
-      childNode.AddChild('paket').Text := paketbezeichnung;
-      childNode.AddChild('paketnr').Text := PaketNr;
-      childNode.AddChild('preis').Text := FormatFloat('0.00', preis);
-    end;
-  except
-    on e: exception do
-    begin
-      childNode := reiseNode.AddChild('abpreis');
-      childNode.AddChild('abreisedatum').Text := 'auf Anfrage';
-      childNode.AddChild('paket').Text := 'Auf Anfrage';
-      childNode.AddChild('paketnr').Text := '';
-      childNode.AddChild('preis').Text := 'auf Anfrage';
-    end;
+  end;
+
+  // Knoten mit günstigstem Paket anfügen
+  if preis > 0 then
+  begin
+    childNode := reiseNode.AddChild('abpreis');
+    childNode.AddChild('abreisedatum').Text := von;
+    childNode.AddChild('reiseende').Text := bis;
+    If TryStrToDate(von, vonDatum) and TryStrToDate(bis, bisDatum) then
+      childNode.AddChild('tage').Text := Inttostr(Round(bisDatum - vonDatum) + 1);
+    childNode.AddChild('paket').Text := paketbezeichnung;
+    childNode.AddChild('paketnr').Text := PaketNr;
+    childNode.AddChild('preis').Text := FormatFloat('0.00', preis);
   end;
 end;
 
@@ -1473,18 +1568,17 @@ var
   nlist: IXMLNodelist;
   preis_collectionNode: IXmlNode;
   cnt: integer;
+  PaketDoc: IXMLDocument;
+  // Die übernommenen Knoten halten ihr Ursprungsdokument nicht fest (TXMLNode.FDocument ist ein
+  // einfacher Zeiger). Alle Paketpreis-Dokumente bleiben deshalb bis zum Ende dieser Methode am Leben.
+  PaketDocs: IInterfaceList;
+  vonDatum, bisDatum: TDateTime;
 
-  function extractnode(xml: string): IXMLNodelist;
-  var
-    _XMLDoc: IXMLDocument;
-    _rootnode: IXmlNode;
+  function PflichtKnoten(Parent: IXmlNode; const Name: string): IXmlNode;
   begin
-    _XMLDoc := TXMLDocument.create(nil);
-    _XMLDoc.xml.clear;
-    _XMLDoc.xml.Text := xml;
-    _XMLDoc.Active := true;
-    _rootnode := _XMLDoc.DocumentElement;
-    result := _rootnode.ChildNodes;
+    Result := Parent.ChildNodes.FindNode(Name);
+    if Result = nil then
+      raise Exception.Create('Paketpreise: Knoten "' + Name + '" fehlt im XML der Reise.');
   end;
 
 begin
@@ -1505,8 +1599,9 @@ begin
   if preis_collectionNode = nil then
     Exit;
 
-  Katalogcode := katalogreisenode.ChildNodes.FindNode('katalogcode').Text;
-  Reisecode := katalogreisenode.ChildNodes.FindNode('reisecode').Text;
+  Katalogcode := PflichtKnoten(katalogreisenode, 'katalogcode').Text;
+  Reisecode := PflichtKnoten(katalogreisenode, 'reisecode').Text;
+  PaketDocs := TInterfaceList.Create;
   NotifyString := TStringlist.create;
   cnt := preis_collectionNode.ChildNodes.count;
   try
@@ -1518,15 +1613,25 @@ begin
       if Uppercase(preis_collectionNode.ChildNodes[i].NodeName) = 'PREIS' then // *PREIS*
       begin
         datumNode := preis_collectionNode.ChildNodes[i];
-        von := datumNode.ChildNodes.FindNode('von').Text;
-        bis := datumNode.ChildNodes.FindNode('bis').Text;
-        paketeNode := datumNode.ChildNodes.FindNode('paket_collection');
+        von := PflichtKnoten(datumNode, 'von').Text;
+        bis := PflichtKnoten(datumNode, 'bis').Text;
+        paketeNode := PflichtKnoten(datumNode, 'paket_collection');
+        if not TryStrToDate(von, vonDatum) or not TryStrToDate(bis, bisDatum) then
+          raise Exception.Create('Paketpreise: ungültiger Zeitraum "' + von + '" - "' + bis + '".');
         // ---------------------- HIER WIRD DER PREIS ERMITTELT ----------------------
-        pxml := Get_XMLPaketpreis(Katalogcode, Reisecode, 0, StrToDate(von), StrToDate(bis));
+        pxml := Get_XMLPaketpreis(Katalogcode, Reisecode, 0, vonDatum, bisDatum);
 
-        nlist := extractnode(pxml); // Header des XML entfernen
-        for k := 0 to nlist.count - 1 do
-          paketeNode.ChildNodes.Add(nlist[k]);
+        // Header des XML entfernen: nur die Kinder der Wurzel übernehmen
+        PaketDoc := TXMLDocument.create(nil);
+        PaketDocs.Add(PaketDoc);
+        PaketDoc.xml.Text := pxml;
+        PaketDoc.Active := true;
+        if PaketDoc.DocumentElement <> nil then
+        begin
+          nlist := PaketDoc.DocumentElement.ChildNodes;
+          for k := 0 to nlist.count - 1 do
+            paketeNode.ChildNodes.Add(nlist[k]);
+        end;
       end;
     end;
   finally
@@ -1849,17 +1954,22 @@ procedure TDataModulKatalogreise.MinustageAnwenden;
 // Konfigurierte Minustage in die Querys einsetzen (früher in Setdatabase)
 var
   mods: String;
+  Wert: String;
+  Tage: Integer;
 begin
+  // DB-Fehler werden nicht mehr verschluckt, sondern an den Aufrufer weitergereicht.
+  // Nur ein fehlender, leerer oder nicht numerischer Wert bedeutet "keine Minustage".
+  KonfigurationQuery.open;
   try
-    KonfigurationQuery.open;
-    if KonfigurationQuery.FieldByName('wert').asString = '0' then
-      Exit; // Wenn keine Minustage angegeben, nichts tun
-    mods := '"TODAY"-' + KonfigurationQuery.FieldByName('wert').asString;
-    StrToInt(KonfigurationQuery.FieldByName('wert').asString); // Prüfen ob gültige Zahl
-  except
-    // Im Fehlerfall nichts tun
-    Exit;
+    if KonfigurationQuery.IsEmpty then
+      Exit;
+    Wert := Trim(KonfigurationQuery.FieldByName('wert').asString);
+  finally
+    KonfigurationQuery.close;
   end;
+  if not TryStrToInt(Wert, Tage) or (Tage = 0) then
+    Exit; // Wenn keine (gültigen) Minustage angegeben, nichts tun
+  mods := '"TODAY"-' + IntToStr(Tage);
 
   // Querys modifizieren
   Reisetermin.sql.Text := Replacetext(Reisetermin.sql.Text, '"TODAY"', mods);
@@ -2108,12 +2218,19 @@ end;
     textformat   optional, RTF = Texte als RTF (Standard: Klartext)
     paketpreise  optional, true = Pakete mit Preisen
     format       optional, xml (Standard) oder json
+    images       optional, true (Standard) = Feld bild enthält das Bild Base64-kodiert,
+                 false = Feld bild enthält die Bildnummer
 
   JSON-Aufbau (aus demselben XML erzeugt):
     - Wurzel ist der Inhalt des ARCHIV-Knotens
     - Attribute als "@NAME", Text neben Attributen als "#text"
     - Knoten "..._collection" werden Arrays, mehrfach vorkommende Knoten ebenso
     - alle Werte sind Strings (wie im XML)
+
+  Bilder (alle ..._collection mit bild/bildtextref, in XML und JSON):
+    bild         das Bild aus T_BILDTEXT.BILD, Base64-kodiert (ohne Zeilenumbrüche);
+                 bei images=false stattdessen die Bildnummer (wie bildtextref)
+    bildtextref  Nummer des Bildes in T_BILDTEXT (NR)
   ============================================================================
 *)
 
@@ -2136,6 +2253,8 @@ procedure TDataModulKatalogreise.get_katalogreise;
 
 var
   Katalogcode, Reisecode, Ausgabe, Filter, Xml: string;
+  Bilder: Boolean;
+  Json: TJSONObject;
 begin
   Katalogcode := Param('katalogcode');
   Reisecode := Param('reisecode');
@@ -2160,13 +2279,28 @@ begin
   if SameText(Param('paketpreise'), 'true') then
     Filter := Filter + #13 + 'paketpreise=TRUE';
 
+  // images: Standard true (Bild als Base64), nur "false" liefert wie bisher die Bildnummer
+  Bilder := not SameText(Param('images'), 'false');
+
   KatalogVorbereiten;
   Xml := Get_XMLkatalogdetail(Filter);
 
   if Ausgabe = 'json' then
-    SendJson(XmlNachJson(Xml))
+  begin
+    Json := XmlNachJson(Xml);
+    try
+      if Bilder then
+        BilderInJsonEinsetzen(Json);
+    except
+      Json.Free;
+      raise;
+    end;
+    SendJson(Json);
+  end
   else
   begin
+    if Bilder then
+      Xml := BilderInXmlEinsetzen(Xml);
     // Das XML hat keine encoding-Angabe und gilt damit als UTF-8 -> explizit als UTF-8-Bytes senden
     Response.StatusCode := 200;
     Response.ContentType := 'application/xml; charset=utf-8';

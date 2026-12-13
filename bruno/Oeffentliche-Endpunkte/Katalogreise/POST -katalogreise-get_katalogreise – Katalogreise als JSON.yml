@@ -11,9 +11,10 @@ http:
     data: |-
       {
         "katalogcode": "M27",
-        "reisecode": "2027-AFRI",
+        "reisecode": "AMST",
         "paketpreise": "true",
-        "format": "json"
+        "format": "json",
+        "images":"false"
       }
   auth:
     type: bearer
@@ -62,6 +63,7 @@ docs: |-
   | `textformat` | `"RTF"` | nein | Texte als RTF liefern. Weglassen = Klartext. |
   | `paketpreise` | `"true"` | nein | Pakete mit Leistungen und berechneten Preisen (inkl. Ab-Preis) mitliefern. |
   | `format` | `"xml"` oder `"json"` | nein | Antwortformat. Weglassen = `xml`. |
+  | `images` | `"true"` oder `"false"` | nein | `true` (Standard): Feld `bild` enthält das Bild Base64-kodiert. `false`: Feld `bild` enthält wie bisher nur die Bildnummer. |
 
   Die Beispielwerte `M27` / `2027-AFRI` stammen aus der Demo-Datenbank. Für echte Tests vorhandene Codes eintragen.
 
@@ -80,6 +82,16 @@ docs: |-
     }
   }
   ```
+
+  ### Bilder
+  In allen Bild-Listen (`reisebild_collection`, `reiseterminbild_collection`, `katalogreisebild_collection`, `image_collection`, `leistungsimage_collection`) gilt:
+
+  | Feld | Inhalt |
+  |---|---|
+  | `bild` | Das Bild selbst aus `T_BILDTEXT.BILD`, **Base64-kodiert** (eine Zeile, ohne Zeilenumbrüche, JPEG). Bei `"images": "false"` steht hier stattdessen die Bildnummer. |
+  | `bildtextref` | Nummer des Bildes in `T_BILDTEXT` (`NR`). |
+
+  Die Antwort kann dadurch je nach Anzahl der Bilder groß werden.
 
   ### So wird aus dem XML JSON
   | XML | JSON |

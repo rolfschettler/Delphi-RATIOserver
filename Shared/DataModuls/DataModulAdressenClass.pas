@@ -178,9 +178,9 @@ end;
 procedure TDataModulAdressen.getAdressenFiltered;
 // Body: { "fields": [...] | "*", "gruppe": "K", "orderby": "name1" }
 const
-  ALLOWED: array[0..14] of string = (
+  ALLOWED: array[0..15] of string = (
     'kennziffer','gruppe','anrede','titel','name1','name2','name3','namenszusatz',
-    'strasse','plz','ort','telefon1','email','matchcode','lvorgang'
+    'strasse','plz','ort','telefon1','telefon2','email','matchcode','lvorgang'
   );
   // Alle Tabellenspalten sind optional filterbar -- ausgenommen Blob-Felder bemerkung, adressenbaum.
   CONDITIONS: array[0..186] of string = (
@@ -428,9 +428,9 @@ end;
 procedure TDataModulAdressen.getAdresseById;
 // Body: { "kennziffer": 42, "fields": [...] | "*" }
 const
-  ALLOWED: array[0..12] of string = (
+  ALLOWED: array[0..15] of string = (
     'kennziffer','gruppe','anrede','titel','name1','name2','name3','namenszusatz',
-    'strasse','plz','ort','telefon1','email'
+    'strasse','plz','ort','telefon1','telefon2','email','matchcode','lvorgang'
   );
 begin
   DoSelectOne('ADRESSEN', ALLOWED, 'kennziffer');
@@ -513,8 +513,10 @@ end;
 procedure TDataModulAdressen.insertAdresse;
 // Body: { "name1": "...", "ort": "...", ... }
 const
-  ALLOWED: array[0..10] of string = (
-    'gruppe','anrede','titel','name1','name2','strasse','plz','ort','telefon1','email','code'
+  // Wie getAdresseById, ohne kennziffer (vergibt die Datenbank), zusätzlich code
+  ALLOWED: array[0..15] of string = (
+    'gruppe','anrede','titel','name1','name2','name3','namenszusatz',
+    'strasse','plz','ort','telefon1','telefon2','email','matchcode','lvorgang','code'
   );
 begin
   DoInsert('ADRESSEN', ALLOWED);
@@ -524,8 +526,10 @@ end;
 procedure TDataModulAdressen.updateAdresse;
 // Body: { "kennziffer": 42, "name1": "...", ... }
 const
-  ALLOWED: array[0..9] of string = (
-    'gruppe','anrede','titel','name1','name2','strasse','plz','ort','telefon1','email'
+  // Wie getAdresseById, ohne den Schlüssel kennziffer (der ist die WHERE-Bedingung)
+  ALLOWED: array[0..14] of string = (
+    'gruppe','anrede','titel','name1','name2','name3','namenszusatz',
+    'strasse','plz','ort','telefon1','telefon2','email','matchcode','lvorgang'
   );
 begin
   DoUpdate('ADRESSEN', ALLOWED, 'kennziffer');

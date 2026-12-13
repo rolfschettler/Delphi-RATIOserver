@@ -871,6 +871,9 @@ begin
   FRouter.AddRoute('/incoming/insertt_teilnehmer',    CreateDataModulIncoming, TDataModulIncoming(nil).insertT_Teilnehmer);
   FRouter.AddRoute('/incoming/updatet_teilnehmer',    CreateDataModulIncoming, TDataModulIncoming(nil).updateT_Teilnehmer);
   FRouter.AddRoute('/incoming/deletet_teilnehmer',    CreateDataModulIncoming, TDataModulIncoming(nil).deleteT_Teilnehmer);
+  FRouter.AddRoute('/incoming/gett_check',         CreateDataModulIncoming, TDataModulIncoming(nil).getT_Check);
+  FRouter.AddRoute('/incoming/gett_checkfiltered', CreateDataModulIncoming, TDataModulIncoming(nil).getT_CheckFiltered);
+  FRouter.AddRoute('/incoming/gett_checkbyid',     CreateDataModulIncoming, TDataModulIncoming(nil).getT_CheckById);
 
   //STOREDPROCEDURES
   FRouter.AddRoute('/storedprocedures/demo',         CreateDataModulStoredProcedures, TDataModulStoredProcedures(nil).Demo);
@@ -972,7 +975,11 @@ procedure TWebModule1.WebModuleException(Sender: TObject; E: Exception; var Hand
 begin
   Response.ContentType := 'application/json;';
   if (E is EFDDBEngineException) then
-    Response.StatusCode := 400;
+    Response.StatusCode := 400
+  else if Response.StatusCode < 400 then
+    // Sonst bliebe der Standardstatus 200 und der Client hielte die Fehlermeldung für einen Erfolg.
+    // Ein vom Handler bereits gesetzter Fehlerstatus (z.B. 401 aus DoVerifyToken) bleibt erhalten.
+    Response.StatusCode := 500;
 
   Response.Content := CreateJsonResponse('error', E.message);
   Handled := True; // verhindert Standardfehlermeldung

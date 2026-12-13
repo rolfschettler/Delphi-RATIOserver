@@ -1,0 +1,16 @@
+info:
+  name: 2 – Incoming
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs:
+  content: |-
+    Hier liest du **Prüfpunkte (Checklisten-Einträge) aus `T_CHECK`**: alle auflisten, gefiltert suchen oder einzeln über `nr` abrufen. Schreibende Endpunkte gibt es für diese Tabelle nicht.
+
+    Alle Endpunkte brauchen eine Anmeldung (Token aus `/login`) und die Berechtigung für den jeweiligen Endpunkt in den Rollen des Benutzers (sonst Fehler 403).
+
+    Technik: Controller `TDataModulIncoming` in `Shared/DataModuls/DataModulIncomingClass.pas`, Tabelle `T_CHECK`.
+  type: text/markdown

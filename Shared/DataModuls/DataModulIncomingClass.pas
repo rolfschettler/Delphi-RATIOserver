@@ -23,6 +23,9 @@ type
     procedure insertT_Teilnehmer;
     procedure updateT_Teilnehmer;
     procedure deleteT_Teilnehmer;
+    procedure getT_Check;
+    procedure getT_CheckFiltered;
+    procedure getT_CheckById;
   end;
 
 function CreateDataModulIncoming(Request: TWebRequest; Response: TWebResponse): TObject;
@@ -327,6 +330,51 @@ begin
   Response.ContentType := 'application/json';
   Response.StatusCode  := 200;
   Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /incoming/gett_check  |  Auth: true  |  LocalOnly: false
+procedure TDataModulIncoming.getT_Check;
+// Body: { "fields": ["nr","refnr",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..6] of string = (
+    'nr','check_defaultnr','refnr','erledigt','geaendertvon','geaendertam','bereich'
+  );
+begin
+  DoSelect('T_CHECK', ALLOWED);
+end;
+
+// Route: /incoming/gett_checkfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulIncoming.getT_CheckFiltered;
+// Body: { "fields": [...] | "*", "refnr": 1001, "bereich": "...", "orderby": "nr" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..6] of string = (
+    'nr','check_defaultnr','refnr','erledigt','geaendertvon','geaendertam','bereich'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..6] of string = (
+    'nr = :nr',
+    'check_defaultnr = :check_defaultnr',
+    'refnr = :refnr',
+    'erledigt = :erledigt',
+    'geaendertvon = :geaendertvon',
+    'geaendertam = :geaendertam',
+    'bereich = :bereich'
+  );
+  FILTER_PARAMS: array[0..6] of string = ('nr', 'check_defaultnr', 'refnr', 'erledigt', 'geaendertvon', 'geaendertam', 'bereich');
+begin
+  DoSelectFilteredDynamic('T_CHECK', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /incoming/gett_checkbyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulIncoming.getT_CheckById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..6] of string = (
+    'nr','check_defaultnr','refnr','erledigt','geaendertvon','geaendertam','bereich'
+  );
+begin
+  DoSelectOne('T_CHECK', ALLOWED, 'nr');
 end;
 
 end.
