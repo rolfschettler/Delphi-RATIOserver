@@ -1,0 +1,16 @@
+info:
+  name: 2 – Katalogreise
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs:
+  content: |-
+    Hier rufst du **Katalogreisen der Webbuchung** ab: alle Detaildaten einer Reise aus einem Katalog (Termine, Zustiege, Texte, Bilder, Leistungsträger, Pakete, Paketpreise) – wahlweise als XML oder als JSON.
+
+    Alle Endpunkte brauchen eine Anmeldung (Token aus `/login`) und die Berechtigung für den jeweiligen Endpunkt in den Rollen des Benutzers (sonst Fehler 403).
+
+    Technik: Controller `TDataModulKatalogreise` in `Shared/DataModuls/DataModulKatalogreiseClass.pas` (übernommen aus dem DataReaderModul des Webkatalogs).
+  type: text/markdown

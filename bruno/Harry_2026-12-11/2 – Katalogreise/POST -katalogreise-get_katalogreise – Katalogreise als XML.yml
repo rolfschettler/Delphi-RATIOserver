@@ -1,0 +1,100 @@
+info:
+  name: POST /katalogreise/get_katalogreise – Katalogreise als XML
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseURL}}/katalogreise/get_katalogreise"
+  body:
+    type: json
+    data: |-
+      {
+        "katalogcode": "M27",
+        "reisecode": "2027-AFRI",
+        "textformat": "RTF",
+        "paketpreise": "true",
+        "format": "xml"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        test("Status 200 und XML", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getHeader("content-type")).to.contain("application/xml");
+        });
+        test("Archiv-Knoten vorhanden", function () {
+          let body = res.getBody();
+          if (typeof body !== "string") body = String(body);
+          expect(body).to.contain("<ARCHIV");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Katalogreise als XML.** Liefert alle Detaildaten einer Katalogreise – Reise, Zeitraum, Termine, Zustiege, Rabatte, Texte, Bilder, Leistungsträger, Pakete und (auf Wunsch) Paketpreise – als XML. Das ist dasselbe XML, das früher `Webkatalog.exe/detailxml` geliefert hat.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/katalogreise/get_katalogreise` mit JSON-Body, z.B. `{"katalogcode": "M27", "reisecode": "2027-AFRI"}` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Als JSON-Objekt im Request-Body (`Content-Type: application/json`). URL-Parameter werden nicht ausgewertet. Alle Werte als String; `paketpreise` darf auch `true` (Boolean) sein.
+
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `katalogcode` | Text | **ja** | Code des Katalogs (`T_KATALOG.CODE`), Groß-/Kleinschreibung egal. |
+  | `reisecode` | Text | **ja** | Code der Reise im Katalog (`T_KATALOGREISE.CODE`), Groß-/Kleinschreibung egal. |
+  | `textformat` | `"RTF"` | nein | Texte als RTF liefern. Weglassen = Klartext. |
+  | `paketpreise` | `"true"` | nein | Pakete mit Leistungen und berechneten Preisen (inkl. Ab-Preis) mitliefern. |
+  | `format` | `"xml"` oder `"json"` | nein | Antwortformat. Weglassen = `xml`. |
+
+  Die Beispielwerte `M27` / `2027-AFRI` stammen aus der Demo-Datenbank. Für echte Tests vorhandene Codes eintragen.
+
+  ### Was zurückkommt
+  Content-Type `application/xml; charset=utf-8`, UTF-8 kodiert:
+  ```xml
+  <?xml version="1.0"?>
+  <ARCHIV stand="11.12.2026 11:56:28">
+    <reise KATALOGREISENR="235" STAND="…">
+      <katalog>…</katalog><land>…</land> …
+      <reisetermin_collection><reisetermin>…</reisetermin></reisetermin_collection>
+      <paket_collection>…</paket_collection>
+      …
+    </reise>
+  </ARCHIV>
+  ```
+  Listen stehen jeweils in einem Knoten `…_collection`.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** `{"status":"error","message":"Die Parameter katalogcode und reisecode sind im JSON-Body erforderlich."}` – einer der beiden Pflichtparameter fehlt im Body (URL-Parameter werden nicht ausgewertet).
+  - **400** `{"status":"error","message":"Der Parameter format muss xml oder json sein."}`
+  - **Reise nicht gefunden = kein Fehler:** Es kommt ein leeres Archiv zurück (XML `<ARCHIV stand="…"/>`, JSON `{"@stand": "…"}`).
+
+  ### Gut zu wissen
+  - **Gleicher Inhalt wie JSON:** Mit `format=json` kommt genau dieser Inhalt als JSON (siehe Request „Katalogreise als JSON“).
+  - **Datumswerte und Zahlen sind Text** im deutschen Format (z.B. `12.12.2026`, `48,2842988`).
+  - **Minustage:** Ist in der Konfiguration eine Anzahl Minustage hinterlegt, werden Termine entsprechend früher ausgeblendet (wie im Webkatalog).
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulKatalogreise.get_katalogreise` in `Shared/DataModuls/DataModulKatalogreiseClass.pas` (übernommen aus dem DataReaderModul, früher `Webkatalog.exe/detailxml`)
+  - XML: `Get_XMLkatalogdetail` (NestedDataSetToXml über die Querys im DFM), JSON: `XmlNachJson` wandelt genau dieses XML um
+  - Tabellen u.a. `T_KATALOGREISE`, `T_KATALOG`, `T_REISE`, `T_REISETERMIN`, `T_PACKAGE`, `T_PACKAGEDETAIL`, `T_REISELEISTUNGEN`, `T_LEISTUNG`
+  - Parameter werden nur aus dem JSON-Body gelesen (`getParamFromBody`), nicht aus der URL. Die HTTP-Methode selbst prüft der Router nicht; vorgesehen ist POST.
+
+  </details>

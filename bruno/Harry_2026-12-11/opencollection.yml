@@ -1,0 +1,46 @@
+opencollection: 1.0.0
+
+info:
+  name: RATIOserver – Harry 2026-12-11 (Katalogreise)
+config:
+  proxy:
+    inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+request:
+  variables:
+    - name: baseURL
+      value: http://localhost/ibapi
+    - name: jwttoken
+      value: ""
+    - name: loginuser
+      value: "SUPERVISOR"
+    - name: loginpassword
+      value: "masterkey_12345678"
+
+docs:
+  content: |-
+    Neue Endpunkte vom 11.12.2026: Controller **Katalogreise** (`/katalogreise/...`, `Shared/DataModuls/DataModulKatalogreiseClass.pas`).
+    Alle Routen: Auth=true, LocalOnly=false.
+
+    Ablauf: zuerst Ordner **1 – Login** (setzt `{{jwttoken}}` als Laufzeit-Variable), dann Ordner **2 – Katalogreise**.
+
+    VARIABLEN (Collection):
+      baseURL        z.B. http://localhost/ibapi
+      jwttoken       Bearer-Token, wird vom Login gesetzt (bleibt hier leer)
+      loginuser      Benutzer mit Zugriff auf /katalogreise/*
+      loginpassword  Passwort von loginuser (bewusst im Klartext, keine .env)
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

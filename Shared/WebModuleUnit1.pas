@@ -100,7 +100,8 @@ DataModulFibuClass,
 DataModulRegistrierungClass,
 DataModulStoredProceduresClass,
 DataModulFragebogenClass,
-DataModulFahrtenplanungClass;
+DataModulFahrtenplanungClass,
+DataModulKatalogreiseClass;
 
 
 {$R *.dfm}
@@ -954,6 +955,11 @@ begin
   FRouter.AddRoute('/fahrtenplanung/insertt_haltestelle',       CreateDataModulFahrtenplanung, TDataModulFahrtenplanung(nil).insertT_Haltestelle);
   FRouter.AddRoute('/fahrtenplanung/updatet_haltestelle',       CreateDataModulFahrtenplanung, TDataModulFahrtenplanung(nil).updateT_Haltestelle);
   FRouter.AddRoute('/fahrtenplanung/deletet_haltestelle',       CreateDataModulFahrtenplanung, TDataModulFahrtenplanung(nil).deleteT_Haltestelle);
+
+  //KATALOGREISE
+  FRouter.AddRoute('/katalogreise/demo',            CreateDataModulKatalogreise, TDataModulKatalogreise(nil).Demo);
+  // Katalogreise-Details (frueher Webkatalog.exe/detailxml) als XML oder JSON (Parameter format). Auth=true, LocalOnly=false (Standard).
+  FRouter.AddRoute('/katalogreise/get_katalogreise', CreateDataModulKatalogreise, TDataModulKatalogreise(nil).get_katalogreise);
 
 end;
 

@@ -39,6 +39,7 @@ uses
   DataModulStoredProceduresClass in '..\Shared\DataModuls\DataModulStoredProceduresClass.pas' {DataModulStoredProcedures: TDataModule},
   DataModulFragebogenClass in '..\Shared\DataModuls\DataModulFragebogenClass.pas' {DataModulFragebogen: TDataModule},
   DataModulFahrtenplanungClass in '..\Shared\DataModuls\DataModulFahrtenplanungClass.pas' {DataModulFahrtenplanung: TDataModule},
+  DataModulKatalogreiseClass in '..\Shared\DataModuls\DataModulKatalogreiseClass.pas' {DataModulKatalogreise: TDataModule},
   uBCrypt in '..\Shared\uBCrypt.pas';
 
 {$R *.res}
