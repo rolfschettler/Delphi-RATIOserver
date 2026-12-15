@@ -1,0 +1,125 @@
+info:
+  name: POST /katalogreise/get_katalogreise – Katalogreise als JSON
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseURL}}/katalogreise/get_katalogreise"
+  body:
+    type: json
+    data: |-
+      {
+        "katalogcode": "M27",
+        "reisecode": "2027-AFRI",
+        "paketpreise": "true",
+        "format": "json"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body = res.getBody();
+        try { if (typeof body === "string") body = JSON.parse(body); } catch (e) {}
+        test("Status 200 und JSON-Objekt", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body).to.be.an("object");
+          expect(body).to.have.property("@stand");
+        });
+        test("Listen sind Arrays", function () {
+          if (body && body.reise) {
+            expect(body.reise.reisetermin_collection).to.be.an("array");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Katalogreise als JSON.** Dieselben Detaildaten wie „Katalogreise als XML“, aber als JSON-Objekt. Das JSON wird aus genau diesem XML erzeugt – beide Formate enthalten also immer dasselbe.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/katalogreise/get_katalogreise` mit JSON-Body, z.B. `{"katalogcode": "M27", "reisecode": "2027-AFRI", "format": "json"}` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Als JSON-Objekt im Request-Body (`Content-Type: application/json`). URL-Parameter werden nicht ausgewertet. Alle Werte als String; `paketpreise` darf auch `true` (Boolean) sein.
+
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `katalogcode` | Text | **ja** | Code des Katalogs (`T_KATALOG.CODE`), Groß-/Kleinschreibung egal. |
+  | `reisecode` | Text | **ja** | Code der Reise im Katalog (`T_KATALOGREISE.CODE`), Groß-/Kleinschreibung egal. |
+  | `textformat` | `"RTF"` | nein | Texte als RTF liefern. Weglassen = Klartext. |
+  | `paketpreise` | `"true"` | nein | Pakete mit Leistungen und berechneten Preisen (inkl. Ab-Preis) mitliefern. |
+  | `format` | `"xml"` oder `"json"` | nein | Antwortformat. Weglassen = `xml`. |
+  | `images` | `"true"` oder `"false"` | nein | `true` (Standard): Feld `bild` enthält das Bild Base64-kodiert. `false`: Feld `bild` enthält wie bisher nur die Bildnummer. |
+
+  Die Beispielwerte `M27` / `2027-AFRI` stammen aus der Demo-Datenbank. Für echte Tests vorhandene Codes eintragen.
+
+  ### Was zurückkommt
+  ```json
+  {
+    "@stand": "11.12.2026 11:56:28",
+    "reise": {
+      "@KATALOGREISENR": "235",
+      "@STAND": "…",
+      "katalog": "…",
+      "land": "Südafrika",
+      "ziel": ["Johannesburg", {"@LANGUAGE": "DE", "#text": "Johannesburg"}],
+      "reisetermin_collection": [ {"von": "Sa. 12.12.26", "terminnr": "1485", "reiseterminbild_collection": []} ],
+      "paket_collection": [ … ]
+    }
+  }
+  ```
+
+  ### Bilder
+  In allen Bild-Listen (`reisebild_collection`, `reiseterminbild_collection`, `katalogreisebild_collection`, `image_collection`, `leistungsimage_collection`) gilt:
+
+  | Feld | Inhalt |
+  |---|---|
+  | `bild` | Das Bild selbst aus `T_BILDTEXT.BILD`, **Base64-kodiert** (eine Zeile, ohne Zeilenumbrüche, JPEG). Bei `"images": "false"` steht hier stattdessen die Bildnummer. |
+  | `bildtextref` | Nummer des Bildes in `T_BILDTEXT` (`NR`). |
+
+  Die Antwort kann dadurch je nach Anzahl der Bilder groß werden.
+
+  ### So wird aus dem XML JSON
+  | XML | JSON |
+  |---|---|
+  | Knoten mit Text | `"name": "Text"` |
+  | Attribut | `"@NAME": "Wert"` |
+  | Text neben Attributen | `"#text": "Text"` |
+  | Knoten `…_collection` | Array seiner Einträge – auch wenn leer (`[]`) oder nur ein Eintrag |
+  | Knoten kommt mehrfach vor (z.B. `ziel` je Sprache) | Array |
+
+  Die Wurzel ist der Inhalt des XML-Knotens `ARCHIV`.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** `{"status":"error","message":"Die Parameter katalogcode und reisecode sind im JSON-Body erforderlich."}` – einer der beiden Pflichtparameter fehlt im Body (URL-Parameter werden nicht ausgewertet).
+  - **400** `{"status":"error","message":"Der Parameter format muss xml oder json sein."}`
+  - **Reise nicht gefunden = kein Fehler:** Es kommt ein leeres Archiv zurück (XML `<ARCHIV stand="…"/>`, JSON `{"@stand": "…"}`).
+
+  ### Gut zu wissen
+  - **Alle Werte sind Strings**, auch Zahlen und Datumswerte (deutsches Format, z.B. `"48,2842988"`, `"12.12.2026"`).
+  - **Kommt ein Knoten mal einfach, mal mehrfach vor** (z.B. `ziel`, `reisethema` – eine Zeile je Sprache), ist er bei einem Eintrag ein String, sonst ein Array. Listen in `…_collection` sind dagegen immer Arrays.
+  - **Umlaute** stehen im JSON als `\u…`-Escapes (gültiges JSON, jeder Parser macht daraus wieder `ü`).
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulKatalogreise.get_katalogreise` in `Shared/DataModuls/DataModulKatalogreiseClass.pas` (übernommen aus dem DataReaderModul, früher `Webkatalog.exe/detailxml`)
+  - XML: `Get_XMLkatalogdetail` (NestedDataSetToXml über die Querys im DFM), JSON: `XmlNachJson` wandelt genau dieses XML um
+  - Tabellen u.a. `T_KATALOGREISE`, `T_KATALOG`, `T_REISE`, `T_REISETERMIN`, `T_PACKAGE`, `T_PACKAGEDETAIL`, `T_REISELEISTUNGEN`, `T_LEISTUNG`
+  - Parameter werden nur aus dem JSON-Body gelesen (`getParamFromBody`), nicht aus der URL. Die HTTP-Methode selbst prüft der Router nicht; vorgesehen ist POST.
+
+  </details>

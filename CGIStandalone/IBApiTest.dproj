@@ -229,6 +229,10 @@
             <Form>DataModulFahrtenplanung</Form>
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
+        <DCCReference Include="..\Shared\DataModuls\DataModulKatalogreiseClass.pas">
+            <Form>DataModulKatalogreise</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
         <DCCReference Include="..\Shared\uBCrypt.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

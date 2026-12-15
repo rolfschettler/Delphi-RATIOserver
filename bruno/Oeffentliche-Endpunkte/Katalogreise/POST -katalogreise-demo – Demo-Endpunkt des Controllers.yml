@@ -1,0 +1,73 @@
+info:
+  name: GET /katalogreise/demo – Demo-Endpunkt des Controllers
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseURL}}/katalogreise/demo?id=42&filter=Mueller"
+  params:
+    - name: id
+      value: "42"
+      type: query
+    - name: filter
+      value: Mueller
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Helga",
+        "menge": 5
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body = res.getBody();
+        try { if (typeof body === "string") body = JSON.parse(body); } catch (e) {}
+        test("Demo liefert url und body", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body).to.have.property("url");
+          expect(body).to.have.property("body");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Demo-Endpunkt.** Vorlagen-Endpunkt aus dem Controller-Template: gibt die übergebenen URL- und Body-Parameter zurück. Dient nur zum Prüfen, ob der Controller erreichbar ist.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/katalogreise/demo?id=42&filter=Mueller` |
+  | **Anmeldung** | nötig – Token aus `/login` |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `id` | Ganzzahl, URL | nein | Beispielwert |
+  | `filter` | Text, URL | nein | Beispielwert |
+  | `name` | Text, Body | nein | Beispielwert |
+  | `menge` | Ganzzahl, Body | nein | Beispielwert |
+
+  ### Was zurückkommt
+  ```json
+  {"url": {"id": 42, "filter": "Mueller"}, "body": {"name": "Helga", "menge": 5}}
+  ```
+  Fehlende Werte erscheinen als `null`, es gibt keinen Fehler.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulKatalogreise.Demo` in `Shared/DataModuls/DataModulKatalogreiseClass.pas` (unverändert aus `ClaudeCodePatterns/DataModulDemoClass.pas`)
+
+  </details>
