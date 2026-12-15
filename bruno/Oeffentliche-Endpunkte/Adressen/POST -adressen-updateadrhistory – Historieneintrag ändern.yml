@@ -1,0 +1,88 @@
+info:
+  name: POST /adressen/updateadrhistory – Historieneintrag ändern
+  type: http
+  seq: 38
+
+http:
+  method: POST
+  url: "{{baseURL}}/adressen/updateadrhistory"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42,
+        "text": "Geaenderter Text",
+        "geaendert": "2026-11-18 11:00:00"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Historieneintrag ändern.** Ändert einen vorhandenen Eintrag in `ADRHISTORY`. Gefunden wird er über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/adressen/updateadrhistory` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag geändert wird. |
+  | weitere Felder | siehe Liste | mind. eins | Nur die mitgeschickten Felder werden geändert. `null` macht ein Feld leer. |
+
+  ### Änderbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `kennziffer` | Ganzzahl – muss in `ADRESSEN` existieren |
+  | `vorgangnr` | Text (max. 20 Zeichen) |
+  | `art` | Text (max. 4 Zeichen), z.B. `"AU"`, `"NL"`, `"RE"` |
+  | `internenr` | Ganzzahl |
+  | `erstellt` | Datum/Uhrzeit |
+  | `geaendert` | Datum/Uhrzeit |
+  | `betrag` | Kommazahl |
+  | `bearbeiter` | Text (max. 30 Zeichen) |
+  | `schlagwort` | Text (max. 20 Zeichen) |
+  | `text` | Text (max. 200 Zeichen) |
+  | `beschreibung` | Text (max. 1200 Zeichen) |
+  | `datumvon` | Datum/Uhrzeit |
+  | `datumbis` | Datum/Uhrzeit |
+  | `region` | Text (max. 20 Zeichen) |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400 mit „ERR:01 Kein zugehoeriger Satz in der Mastertabelle“** – die (neue oder bestehende) `kennziffer` gehört zu keiner Adresse. Achtung: Das gilt auch, wenn `kennziffer` gar nicht mitgeschickt wird, der gespeicherte Eintrag aber keine gültige Kennziffer hat.
+  - **400** mit anderer Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. Text zu lang für das Feld oder Buchstaben in einem Zahlenfeld.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nur mitgeschickte Felder werden geändert**, alle anderen bleiben, wie sie sind.
+  - **`geaendert` wird nicht automatisch gesetzt** – bei Bedarf selbst mitschicken.
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch bei einem falschen oder fehlenden `nr` kommt `{"status": "OK"}` – geändert wurde dann aber nichts.
+  - `nr` selbst lässt sich hier nicht ändern.
+  - **Unbekannte Felder werden ohne Meldung ignoriert** – ein Tippfehler im Feldnamen fällt also nicht auf.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulAdressen.updateAdrhistory` in `Shared/DataModuls/DataModulAdressenClass.pas`
+  - Tabelle: `ADRHISTORY`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoUpdate` der Basisklasse `TDataModulTableBase`
+  - Trigger `TU_ADRHISTORY`: prüft `NEW.KENNZIFFER` gegen `ADRESSEN` (Exception `SDP_UDPC`).
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

@@ -1,16 +1,16 @@
 info:
-  name: POST /adressen/deletekategorie – Kategorie löschen
+  name: POST /toupac/deletet_package – Package loeschen
   type: http
-  seq: 2
+  seq: 82
 
 http:
   method: POST
-  url: "{{baseURL}}/adressen/deletekategorie"
+  url: "{{baseURL}}/toupac/deletet_package"
   body:
     type: json
     data: |-
       {
-        "gruppe": 1
+        "nr": 42
       }
   auth:
     type: bearer
@@ -24,18 +24,18 @@ settings:
   forwardAuthorizationHeader: false
 
 docs: |-
-  **Kategorie löschen.** Löscht einen Eintrag aus `ADRKATS` endgültig.
+  **Package loeschen.** Löscht einen Eintrag aus `T_PACKAGE` endgültig – inklusive der zugehörigen Detail-, Bild/Text- und Übersetzungsdaten.
 
   | | |
   |---|---|
-  | **Aufruf** | `POST {{baseURL}}/adressen/deletekategorie` |
+  | **Aufruf** | `POST {{baseURL}}/toupac/deletet_package` |
   | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
   | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
 
   ### Was du mitschickst
   | Parameter | Wert | Pflicht | Bedeutung |
   |---|---|---|---|
-  | `gruppe` | Ganzzahl | **ja** | Welcher Eintrag gelöscht wird. |
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag gelöscht wird. |
 
   ### Was zurückkommt
   ```json
@@ -45,19 +45,20 @@ docs: |-
   ### Was schiefgehen kann
   - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
   - **403** – keine Berechtigung für diesen Endpunkt.
-  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. weil noch andere Daten auf diesen Eintrag verweisen.
-  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn `gruppe` fehlt – deshalb immer auf `"status": "error"` prüfen.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. bei einem ungültigen Wert für den Schlüssel.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn `nr` fehlt – deshalb immer auf `"status": "error"` prüfen.
 
   ### Gut zu wissen
   - **Endgültig:** Es gibt keinen Papierkorb und kein Rückgängig.
   - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch dann kommt `{"status": "OK"}`.
-  - **Löschen wird abgelehnt (Fehler 400)**, solange noch Einträge in `ADRESSEN` auf diesen Eintrag verweisen – diese zuerst löschen.
+  - **Abhängige Daten werden mitgelöscht:** Der Datenbank-Trigger `TD_T_PACKAGE` löscht automatisch die zugehörigen Einträge in `T_PACKAGEDETAIL` (über `packagenr`) sowie in `T_BILDTEXT` und `T_TRANSLATION` (über `reftable = 'T_PACKAGE'` und `refnr`).
 
   <details><summary>Für Entwickler</summary>
 
-  - Controller: `TDataModulAdressen.deleteKategorie` in `Shared/DataModuls/DataModulAdressenClass.pas`
-  - Tabelle: `ADRKATS`, Schlüssel `gruppe`
+  - Controller: `TDataModulToupac.deleteT_Package` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_PACKAGE`, Schlüssel `nr`
   - Umsetzung: generische Methode `DoDelete` der Basisklasse `TDataModulTableBase`
+  - Trigger `TD_T_PACKAGE` (BEFORE DELETE) räumt `T_PACKAGEDETAIL`, `T_BILDTEXT`, `T_TRANSLATION` auf.
   - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
 
   </details>

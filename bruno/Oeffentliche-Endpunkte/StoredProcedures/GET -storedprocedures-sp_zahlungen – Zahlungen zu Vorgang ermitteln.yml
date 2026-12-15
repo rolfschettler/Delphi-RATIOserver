@@ -85,7 +85,7 @@ docs: |-
   ### Was schiefgehen kann
   - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
   - **403** – keine Berechtigung für diesen Endpunkt.
-  - **Fehlermeldung mit Status 200**: `{"status":"error","message":"Parameter \"vorgang\" fehlt"}` – `vorgang` fehlt oder ist `null`. Deshalb immer auf `"status": "error"` prüfen.
+  - **Fehlermeldung mit Status 500**: `{"status":"error","message":"Parameter \"vorgang\" fehlt"}` – `vorgang` fehlt oder ist `null`. Deshalb immer auf `"status": "error"` prüfen.
   - **400** mit Fehlermeldung – Fehler in der Datenbank. Typischer Fall: `bereich` ist `"TOUPAC"`, aber `vorgang` ist keine reine Zahl (z.B. `"GS18576"`). Bei Reisevorgängen ist die Rechnungsnummer immer eine Zahl; Gutschein-Belege gehören zu `"GUTSCHEIN"`.
 
   ### Gut zu wissen

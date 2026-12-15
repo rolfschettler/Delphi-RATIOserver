@@ -1,0 +1,81 @@
+info:
+  name: POST /storedprocedures/buildgsfibu – FIBU-Buchung zu Gutschein erzeugen
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseURL}}/storedprocedures/buildgsfibu"
+  body:
+    type: json
+    data: |-
+      {
+        "gsnr": 18576,
+        "buchtext": "Gutschein Mueller"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Antwort ist OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body && body.status).to.equal("OK");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Buchung für einen Gutschein in der Finanzbuchhaltung erzeugen.** Ältere Buchungen des Gutscheins werden zuerst gelöscht bzw. gegengebucht. Danach legt der Endpunkt eine neue Buchung mit den aktuellen Gutscheindaten an.
+
+  > ⚠️ **Schreibt in die Finanzbuchhaltung (Tabelle `FIBU`).** Nur mit Testdaten ausprobieren.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/storedprocedures/buildgsfibu` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `gsnr` | Ganzzahl > 0 | **ja** | Nummer des Gutscheins (`GUTSCHEIN.NR`) |
+  | `buchtext` | Text (max. 40 Zeichen, längerer Text wird abgeschnitten) | nein | Buchungstext. Fehlt er, wird der Nachname (`NAME2`) der Adresse am Gutschein verwendet. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK", "message": "BUILDGSFIBU fuer Gutschein 18576 ausgefuehrt"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401**: nicht angemeldet oder Token abgelaufen.
+  - **403**: keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung mit Status 500**, z.B. `{"status":"error","message":"Parameter \"gsnr\" fehlt"}`: `gsnr` fehlt, ist `null`, keine Zahl oder ≤ 0. Prüfe deshalb immer auf `"status": "error"`.
+  - **400** mit Fehlermeldung: Fehler in der Datenbank. Alle Änderungen dieses Aufrufs werden dann zurückgenommen.
+
+  ### Gut zu wissen
+  - **FIBU nicht aktiv:** Steht im Firmenstamm `FIBUAKTIV` nicht auf `JA`, wird **nichts gebucht**. Die Antwort ist trotzdem `OK`. Vorher laufen aber schon Löschungen und Gegenbuchungen von `GEGENBUCHEN`.
+  - **Unbekannte `gsnr`:** Die Prozedur prüft nicht, ob der Gutschein existiert. Je nach Datenbank-Einschränkungen entsteht eine Buchung mit leeren Werten, oder der Aufruf scheitert mit 400. Gib deshalb nur vorhandene Gutscheinnummern an.
+  - **Kulanz-Gutscheine** (`KULANZ = 'JA'`) werden mit vertauschtem Soll/Haben und negativem Betrag gebucht.
+  - **Stornierte Gutscheine** erhalten bei den Gegenbuchungen den Text `STORNIERUNG`.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulStoredProcedures.BuildGSFibu` in `Shared/DataModuls/DataModulStoredProceduresClass.pas`
+  - Aufruf: `EXECUTE PROCEDURE BUILDGSFIBU(:gsnr, :buchtext)` in einer Transaktion (`StartTransaction`/`Commit`, bei Fehler `Rollback`)
+  - Prozedur (Signatur aus `RDB$PROCEDURE_PARAMETERS`): Eingaben `GSNR INTEGER`, `BUCHTEXT VARCHAR(40)`, keine Ausgabe
+  - Ablauf: `GUTSCHEIN` lesen, `DATEVKTO` ggf. aus `ADRESSEN` holen, `FIRMENSTAMM.FIBUAKTIV` prüfen, `EXECUTE PROCEDURE GEGENBUCHEN(GSNR,'GS','TODAY',BELEGTEXT)`, `INSERT INTO FIBU` mit `ART='GS'`, `RECHNUNGNR=GSNR`, `STAPEL=1`, `GEBUCHT='NEIN'`
+  - **Auffälligkeit:** Die Variable `STSCHLUESSEL` wird nie gesetzt, deshalb ist `STSCHL` in der neuen Buchung immer `NULL`.
+  - Der Server wertet die HTTP-Methode nicht aus. GET und POST funktionieren gleich.
+
+  </details>

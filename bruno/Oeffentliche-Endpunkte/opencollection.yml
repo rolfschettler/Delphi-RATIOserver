@@ -72,6 +72,9 @@ docs:
     - **Blättern:** `"limit": 20, "offset": 40` liefert 20 Einträge ab dem 41. (Seite 3). Die Antwort enthält dann auch `total` = Gesamtzahl.
     - **Suchen:** Die `…filtered`-Endpunkte suchen nach genau passenden Werten. Alle Felder außer Blobfeldern und Passwortfeldern können als Filterparameter verwendet werden.
     - **Antwort beim Lesen:** `{"header": {...}, "data": [ {...}, ... ]}` – die Einträge stehen in `data`.
+    - **Dateien und lange Texte (Blob-Felder):**
+      - **Lesen:** Dateien und Bilder kommen als Base64 (die Datei in Text umgewandelt). Willst du den Inhalt direkt als Text, schick `"blobformat": "string"` im Body mit. Lange Texte kommen immer direkt als Text. Ein leeres Feld kommt als `null`.
+      - **Schreiben:** Was du schickst, wird genau so gespeichert. Ausnahme: Bei `/dokumente/insertt_bildtext`, `/dokumente/updatet_bildtext` und `/anmiet/insertfundsachenmitbildern` schickst du Dateien als Base64 – der Server wandelt sie zurück in die Datei.
     - **Antwort beim Schreiben:** `{"status": "OK"}`.
     - **Fehler:** `{"status": "error", "message": "..."}`. Achtung: Manche Fehler kommen trotzdem mit HTTP-Status 200 – **immer auf `"status": "error"` prüfen**.
     - **Ändern und Löschen melden auch „OK“, wenn es den Eintrag gar nicht gibt.** Es wurde dann einfach nichts geändert.
@@ -92,6 +95,7 @@ docs:
     - Nicht enthalten sind reine Localhost-Routen (z.B. `/select`, `/insert`, `/tablestructure`, `/createtoken`, `/adddemo`, `/calculateroute`, `/getpublicendpoints`) – von außen antworten sie mit 403 „Zugriff nur vom lokalen Server erlaubt.“
     - Rollenprüfung: `HasRouteAccess` in `Shared/webUtils.pas`, Rollen stehen im Token unter `role.rollen`. Tests: Collection `bruno/Rollen-Tests`.
     - Token-Gültigkeit: 900 Minuten bzw. `[security] minutes_valid`.
+    - Blob-Ausgabe: `TDataModulBaseClass.SerializeQuery` überdeckt in allen Datenmodulen `webUtils.SerializeQuery` und reicht `BlobAsStringRequested` (Body-Parameter `blobformat`) als `BlobAsString` durch; Klartext = Blob-Bytes als ANSI (DB-Zeichensatz NONE).
     - Fehlerausgabe: `TWebModule1.WebModuleException` – HTTP 400 nur bei FireDAC-Datenbankfehlern.
     - Keine `.env`-Datei: Alle Variablen stehen in `opencollection.yml` (Passwort bewusst im Klartext).
 

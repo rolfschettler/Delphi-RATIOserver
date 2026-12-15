@@ -55,6 +55,7 @@ docs: |-
 
   ### Gut zu wissen
   - **Nur lesen:** Der Aufruf ändert nichts.
+  - **Die Datei kommt roh, nicht als JSON:** Der Blob `haupttext` wird direkt als Datei ausgeliefert – weder Base64 noch Text. Der Parameter `blobformat` hat hier keine Wirkung.
   - **Jede Vorlage ist abrufbar,** egal zu welchem Bereich oder Dokumenttyp sie gehört – es gibt keine weitere Einschränkung als die Berechtigung für diesen Endpunkt.
   - **Die Adresse hat kein Präfix:** Der Endpunkt heißt `/getdokument`, nicht `/addon/getdokument`.
 

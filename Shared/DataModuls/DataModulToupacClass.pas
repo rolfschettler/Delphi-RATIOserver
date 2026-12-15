@@ -90,6 +90,34 @@ type
      procedure insertT_Reisedetail;
      procedure updateT_Reisedetail;
      procedure deleteT_Reisedetail;
+    procedure getT_Package;
+    procedure getT_PackageFiltered;
+    procedure getT_PackageById;
+    procedure getT_PackageKey;
+    procedure insertT_Package;
+    procedure updateT_Package;
+    procedure deleteT_Package;
+    procedure getT_Packagedetail;
+    procedure getT_PackagedetailFiltered;
+    procedure getT_PackagedetailById;
+    procedure getT_PackagedetailKey;
+    procedure insertT_Packagedetail;
+    procedure updateT_Packagedetail;
+    procedure deleteT_Packagedetail;
+    procedure getT_Katalog;
+    procedure getT_KatalogFiltered;
+    procedure getT_KatalogById;
+    procedure getT_KatalogKey;
+    procedure insertT_Katalog;
+    procedure updateT_Katalog;
+    procedure deleteT_Katalog;
+    procedure getT_Agenturen;
+    procedure getT_AgenturenFiltered;
+    procedure getT_AgenturenById;
+    procedure getT_AgenturenKey;
+    procedure insertT_Agenturen;
+    procedure updateT_Agenturen;
+    procedure deleteT_Agenturen;
   end;
 
 
@@ -1803,6 +1831,399 @@ procedure TDataModulToupac.deleteT_Reisedetail;
 // Body: { "nr": 42 }
 begin
   DoDelete('T_REISEDETAIL', 'nr');
+end;
+
+// Route: /toupac/gett_package  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_Package;
+// Body: { "fields": ["nr","bezeichnung",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..15] of string = (
+    'nr','bezeichnung','katalogreisenr','optionen','zusatzleistungen','buchbar',
+    'sonderangebot','gesperrt','pflicht','mehrfach','sortierung','gueltig_von',
+    'gueltig_bis','masterpackage','buchbar_bis','buchbar_von'
+  );
+begin
+  DoSelect('T_PACKAGE', ALLOWED);
+end;
+
+// Route: /toupac/gett_packagefiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_PackageFiltered;
+// Body: { "fields": [...] | "*", "katalogreisenr": 42, "buchbar": 1, "orderby": "sortierung" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+// Blob-Feld 'optionen' ist nur in ALLOWED, nicht als Filter.
+const
+  ALLOWED: array[0..15] of string = (
+    'nr','bezeichnung','katalogreisenr','optionen','zusatzleistungen','buchbar',
+    'sonderangebot','gesperrt','pflicht','mehrfach','sortierung','gueltig_von',
+    'gueltig_bis','masterpackage','buchbar_bis','buchbar_von'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..14] of string = (
+    'nr = :nr',
+    'bezeichnung = :bezeichnung',
+    'katalogreisenr = :katalogreisenr',
+    'zusatzleistungen = :zusatzleistungen',
+    'buchbar = :buchbar',
+    'sonderangebot = :sonderangebot',
+    'gesperrt = :gesperrt',
+    'pflicht = :pflicht',
+    'mehrfach = :mehrfach',
+    'sortierung = :sortierung',
+    'gueltig_von = :gueltig_von',
+    'gueltig_bis = :gueltig_bis',
+    'masterpackage = :masterpackage',
+    'buchbar_bis = :buchbar_bis',
+    'buchbar_von = :buchbar_von'
+  );
+  FILTER_PARAMS: array[0..14] of string = (
+    'nr', 'bezeichnung', 'katalogreisenr', 'zusatzleistungen', 'buchbar',
+    'sonderangebot', 'gesperrt', 'pflicht', 'mehrfach', 'sortierung', 'gueltig_von',
+    'gueltig_bis', 'masterpackage', 'buchbar_bis', 'buchbar_von'
+  );
+begin
+  DoSelectFilteredDynamic('T_PACKAGE', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /toupac/gett_packagebyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_PackageById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..15] of string = (
+    'nr','bezeichnung','katalogreisenr','optionen','zusatzleistungen','buchbar',
+    'sonderangebot','gesperrt','pflicht','mehrfach','sortierung','gueltig_von',
+    'gueltig_bis','masterpackage','buchbar_bis','buchbar_von'
+  );
+begin
+  DoSelectOne('T_PACKAGE', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/gett_packagekey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_PackageKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(T_PACKAGE_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /toupac/insertt_package  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.insertT_Package;
+// Body: { "nr": 42, "bezeichnung": "...", "katalogreisenr": 42, ... }
+const
+  ALLOWED: array[0..15] of string = (
+    'nr','bezeichnung','katalogreisenr','optionen','zusatzleistungen','buchbar',
+    'sonderangebot','gesperrt','pflicht','mehrfach','sortierung','gueltig_von',
+    'gueltig_bis','masterpackage','buchbar_bis','buchbar_von'
+  );
+begin
+  DoInsert('T_PACKAGE', ALLOWED);
+end;
+
+// Route: /toupac/updatet_package  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.updateT_Package;
+// Body: { "nr": 42, "bezeichnung": "...", ... }
+const
+  ALLOWED: array[0..15] of string = (
+    'nr','bezeichnung','katalogreisenr','optionen','zusatzleistungen','buchbar',
+    'sonderangebot','gesperrt','pflicht','mehrfach','sortierung','gueltig_von',
+    'gueltig_bis','masterpackage','buchbar_bis','buchbar_von'
+  );
+begin
+  DoUpdate('T_PACKAGE', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/deletet_package  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.deleteT_Package;
+// Body: { "nr": 42 }
+begin
+  DoDelete('T_PACKAGE', 'nr');
+end;
+
+// Route: /toupac/gett_packagedetail  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_Packagedetail;
+// Body: { "fields": ["nr","packagenr",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..5] of string = (
+    'nr','packagenr','reiseleistungennr','sortierung','gueltig_von','gueltig_bis'
+  );
+begin
+  DoSelect('T_PACKAGEDETAIL', ALLOWED);
+end;
+
+// Route: /toupac/gett_packagedetailfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_PackagedetailFiltered;
+// Body: { "fields": [...] | "*", "packagenr": 42, "orderby": "sortierung" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..5] of string = (
+    'nr','packagenr','reiseleistungennr','sortierung','gueltig_von','gueltig_bis'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..5] of string = (
+    'nr = :nr',
+    'packagenr = :packagenr',
+    'reiseleistungennr = :reiseleistungennr',
+    'sortierung = :sortierung',
+    'gueltig_von = :gueltig_von',
+    'gueltig_bis = :gueltig_bis'
+  );
+  FILTER_PARAMS: array[0..5] of string = (
+    'nr', 'packagenr', 'reiseleistungennr', 'sortierung', 'gueltig_von', 'gueltig_bis'
+  );
+begin
+  DoSelectFilteredDynamic('T_PACKAGEDETAIL', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /toupac/gett_packagedetailbyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_PackagedetailById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..5] of string = (
+    'nr','packagenr','reiseleistungennr','sortierung','gueltig_von','gueltig_bis'
+  );
+begin
+  DoSelectOne('T_PACKAGEDETAIL', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/gett_packagedetailkey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_PackagedetailKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(T_PACKAGEDETAIL_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /toupac/insertt_packagedetail  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.insertT_Packagedetail;
+// Body: { "nr": 42, "packagenr": 42, "reiseleistungennr": 42, ... }
+const
+  ALLOWED: array[0..5] of string = (
+    'nr','packagenr','reiseleistungennr','sortierung','gueltig_von','gueltig_bis'
+  );
+begin
+  DoInsert('T_PACKAGEDETAIL', ALLOWED);
+end;
+
+// Route: /toupac/updatet_packagedetail  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.updateT_Packagedetail;
+// Body: { "nr": 42, "sortierung": 2, ... }
+const
+  ALLOWED: array[0..5] of string = (
+    'nr','packagenr','reiseleistungennr','sortierung','gueltig_von','gueltig_bis'
+  );
+begin
+  DoUpdate('T_PACKAGEDETAIL', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/deletet_packagedetail  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.deleteT_Packagedetail;
+// Body: { "nr": 42 }
+begin
+  DoDelete('T_PACKAGEDETAIL', 'nr');
+end;
+
+// Route: /toupac/gett_katalog  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_Katalog;
+// Body: { "fields": ["nr","bezeichnung",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..7] of string = (
+    'nr','bezeichnung','code','jahr','gueltigvon','gueltigbis','intern','aktiv'
+  );
+begin
+  DoSelect('T_KATALOG', ALLOWED);
+end;
+
+// Route: /toupac/gett_katalogfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_KatalogFiltered;
+// Body: { "fields": [...] | "*", "jahr": 2026, "intern": "NEIN", "orderby": "bezeichnung" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..7] of string = (
+    'nr','bezeichnung','code','jahr','gueltigvon','gueltigbis','intern','aktiv'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..7] of string = (
+    'nr = :nr',
+    'bezeichnung = :bezeichnung',
+    'code = :code',
+    'jahr = :jahr',
+    'gueltigvon = :gueltigvon',
+    'gueltigbis = :gueltigbis',
+    'intern = :intern',
+    'aktiv = :aktiv'
+  );
+  FILTER_PARAMS: array[0..7] of string = (
+    'nr', 'bezeichnung', 'code', 'jahr', 'gueltigvon', 'gueltigbis', 'intern', 'aktiv'
+  );
+begin
+  DoSelectFilteredDynamic('T_KATALOG', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /toupac/gett_katalogbyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_KatalogById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..7] of string = (
+    'nr','bezeichnung','code','jahr','gueltigvon','gueltigbis','intern','aktiv'
+  );
+begin
+  DoSelectOne('T_KATALOG', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/gett_katalogkey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_KatalogKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(T_KATALOG_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /toupac/insertt_katalog  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.insertT_Katalog;
+// Body: { "nr": 42, "bezeichnung": "...", "code": "...", "jahr": 2026, ... }
+const
+  ALLOWED: array[0..7] of string = (
+    'nr','bezeichnung','code','jahr','gueltigvon','gueltigbis','intern','aktiv'
+  );
+begin
+  DoInsert('T_KATALOG', ALLOWED);
+end;
+
+// Route: /toupac/updatet_katalog  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.updateT_Katalog;
+// Body: { "nr": 42, "bezeichnung": "...", ... }
+const
+  ALLOWED: array[0..7] of string = (
+    'nr','bezeichnung','code','jahr','gueltigvon','gueltigbis','intern','aktiv'
+  );
+begin
+  DoUpdate('T_KATALOG', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/deletet_katalog  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.deleteT_Katalog;
+// Body: { "nr": 42 }
+begin
+  DoDelete('T_KATALOG', 'nr');
+end;
+
+// Route: /toupac/gett_agenturen  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_Agenturen;
+// Body: { "fields": ["nr","code","bezeichnung",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','code','bezeichnung','kennziffer','direktinkasso','eigenagentur','gesperrt',
+    'sammeln','bemerkung','prov1','prov2','prov3','prov4','prov5','prov6','prov7',
+    'prov8','prov9','prov10','prov11','prov12','provbetrag','mandant'
+  );
+begin
+  DoSelect('T_AGENTUREN', ALLOWED);
+end;
+
+// Route: /toupac/gett_agenturenfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_AgenturenFiltered;
+// Body: { "fields": [...] | "*", "kennziffer": 10107, "gesperrt": "NEIN", "orderby": "bezeichnung" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+// Blob-Feld 'bemerkung' ist nur in ALLOWED, nicht als Filter.
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','code','bezeichnung','kennziffer','direktinkasso','eigenagentur','gesperrt',
+    'sammeln','bemerkung','prov1','prov2','prov3','prov4','prov5','prov6','prov7',
+    'prov8','prov9','prov10','prov11','prov12','provbetrag','mandant'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..21] of string = (
+    'nr = :nr',
+    'code = :code',
+    'bezeichnung = :bezeichnung',
+    'kennziffer = :kennziffer',
+    'direktinkasso = :direktinkasso',
+    'eigenagentur = :eigenagentur',
+    'gesperrt = :gesperrt',
+    'sammeln = :sammeln',
+    'prov1 = :prov1',
+    'prov2 = :prov2',
+    'prov3 = :prov3',
+    'prov4 = :prov4',
+    'prov5 = :prov5',
+    'prov6 = :prov6',
+    'prov7 = :prov7',
+    'prov8 = :prov8',
+    'prov9 = :prov9',
+    'prov10 = :prov10',
+    'prov11 = :prov11',
+    'prov12 = :prov12',
+    'provbetrag = :provbetrag',
+    'mandant = :mandant'
+  );
+  FILTER_PARAMS: array[0..21] of string = (
+    'nr', 'code', 'bezeichnung', 'kennziffer', 'direktinkasso', 'eigenagentur', 'gesperrt',
+    'sammeln', 'prov1', 'prov2', 'prov3', 'prov4', 'prov5', 'prov6', 'prov7',
+    'prov8', 'prov9', 'prov10', 'prov11', 'prov12', 'provbetrag', 'mandant'
+  );
+begin
+  DoSelectFilteredDynamic('T_AGENTUREN', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /toupac/gett_agenturenbyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_AgenturenById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','code','bezeichnung','kennziffer','direktinkasso','eigenagentur','gesperrt',
+    'sammeln','bemerkung','prov1','prov2','prov3','prov4','prov5','prov6','prov7',
+    'prov8','prov9','prov10','prov11','prov12','provbetrag','mandant'
+  );
+begin
+  DoSelectOne('T_AGENTUREN', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/gett_agenturenkey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_AgenturenKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(T_AGENTUREN_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /toupac/insertt_agenturen  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.insertT_Agenturen;
+// Body: { "nr": 42, "code": "...", "bezeichnung": "...", "kennziffer": 10107, ... }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','code','bezeichnung','kennziffer','direktinkasso','eigenagentur','gesperrt',
+    'sammeln','bemerkung','prov1','prov2','prov3','prov4','prov5','prov6','prov7',
+    'prov8','prov9','prov10','prov11','prov12','provbetrag','mandant'
+  );
+begin
+  DoInsert('T_AGENTUREN', ALLOWED);
+end;
+
+// Route: /toupac/updatet_agenturen  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.updateT_Agenturen;
+// Body: { "nr": 42, "bezeichnung": "...", ... }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','code','bezeichnung','kennziffer','direktinkasso','eigenagentur','gesperrt',
+    'sammeln','bemerkung','prov1','prov2','prov3','prov4','prov5','prov6','prov7',
+    'prov8','prov9','prov10','prov11','prov12','provbetrag','mandant'
+  );
+begin
+  DoUpdate('T_AGENTUREN', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/deletet_agenturen  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.deleteT_Agenturen;
+// Body: { "nr": 42 }
+begin
+  DoDelete('T_AGENTUREN', 'nr');
 end;
 
 end.

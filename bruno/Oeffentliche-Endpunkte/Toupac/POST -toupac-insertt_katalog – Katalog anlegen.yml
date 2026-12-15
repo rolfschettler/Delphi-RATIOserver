@@ -1,0 +1,80 @@
+info:
+  name: POST /toupac/insertt_katalog – Katalog anlegen
+  type: http
+  seq: 94
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/insertt_katalog"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42,
+        "bezeichnung": "Sommerkatalog 2027",
+        "code": "SO27",
+        "jahr": 2027,
+        "gueltigvon": "2027-01-01",
+        "gueltigbis": "2027-12-31",
+        "intern": "NEIN"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Katalog anlegen.** Legt einen neuen Eintrag in `T_KATALOG` an.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/insertt_katalog` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Die gewünschten Felder als `"feld": wert`. Nicht mitgeschickte Felder bleiben leer, `null` macht ein Feld ausdrücklich leer.
+
+  | Feld | Typ | Pflicht laut Datenbank |
+  |---|---|---|
+  | `nr` | Ganzzahl | ja (wird automatisch vergeben, wenn weggelassen) |
+  | `bezeichnung` | Text (max. 60 Zeichen) |  |
+  | `code` | Text (max. 40 Zeichen) |  |
+  | `jahr` | Ganzzahl |  |
+  | `gueltigvon` | Datum/Uhrzeit |  |
+  | `gueltigbis` | Datum/Uhrzeit |  |
+  | `intern` | Text (max. 4 Zeichen) – `"JA"` oder `"NEIN"` |  |
+  | `aktiv` | Text (max. 5 Zeichen) |  |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. Text zu lang für das Feld, Buchstaben in einem Zahlenfeld oder eine bereits vergebene `nr`.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Die Nummer (`nr`) kannst du mitschicken** – eine freie Nummer liefert vorher der passende `…key`-Endpunkt. Lässt du sie weg, vergibt die Datenbank automatisch eine. Die Antwort enthält keine Nummer.
+  - **`intern` wird automatisch gesetzt:** Alles außer `"JA"` (auch weglassen) wird zu `"NEIN"`.
+  - **Unbekannte Felder werden ohne Meldung ignoriert.** Ein Tippfehler im Feldnamen fällt also nicht auf – das Feld bleibt einfach leer.
+  - Datum als `"2026-09-01"` oder mit Uhrzeit `"2026-09-01 08:00:00"`.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.insertT_Katalog` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_KATALOG`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoInsert` der Basisklasse `TDataModulTableBase`
+  - Trigger `TI_T_KATALOG` (vergibt `nr`, normalisiert `intern`), `TIA_T_KATALOG` (CHANGELOG-Eintrag `I`, falls in `KONFIGURATION` `CHANGELOG`/`T_TOURI` aktiv)
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

@@ -87,6 +87,7 @@ docs: |-
   - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
 
   ### Gut zu wissen
+  - **`zusatzblob1` bis `zusatzblob3` werden genau so gespeichert, wie du sie schickst.** Schickst du hier eine Datei als Base64, steht beim Lesen auch Base64 drin – abrufen dann mit `"blobformat": "string"`, sonst kommt sie doppelt umgewandelt zurück.
   - **Die Nummer (`nr`) vergibt die Datenbank automatisch** – mitschicken geht nicht, sie würde ignoriert. Die Antwort enthält die neue Nummer nicht; wer sie braucht, sucht den Eintrag danach (z.B. über den `…filtered`-Endpunkt).
   - **Unbekannte Felder werden ohne Meldung ignoriert.** Ein Tippfehler im Feldnamen fällt also nicht auf – das Feld bleibt einfach leer.
 

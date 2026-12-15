@@ -65,7 +65,12 @@ function HasRouteAccess(const UserRoles, RouteRoles, Path: string): boolean;
 
 // Serialisiert ein geöffnetes Dataset als { "header": {...Feldtypen...}, "data": [...] }
 // WithBlob = True: BLOB-Felder als Base64, sonst als Platzhalter 'BLOB'
-function SerializeQuery(Dataset: TDataSet; WithBlob: Boolean = true): string;
+// BlobAsString = True: binaere BLOB-Felder (ftBlob) als Klartext-String (ANSI)
+//   statt Base64. Text-Blobs (ftMemo) kommen immer als Klartext.
+// In Datenmodulen nicht direkt aufrufen: TDataModulBaseClass.SerializeQuery
+// setzt BlobAsString anhand des Body-Parameters "blobformat".
+function SerializeQuery(Dataset: TDataSet; WithBlob: Boolean = true;
+  BlobAsString: Boolean = false): string;
 
 // ---------------------------------------------------------------------------
 // Umlautsicherer, case-insensitiver Textvergleich gegen die Datenbank
@@ -448,7 +453,8 @@ end;
 // SerializeQuery
 // ---------------------------------------------------------------------------
 
-function SerializeQuery(Dataset: TDataSet; WithBlob: Boolean): string;
+function SerializeQuery(Dataset: TDataSet; WithBlob: Boolean;
+  BlobAsString: Boolean): string;
 var
   JSONArray  : TJSONArray;
   JSONdata   : TJSONObject;
@@ -516,10 +522,14 @@ begin
             ftInteger, ftSmallint, ftWord, ftLargeint, ftAutoInc:
               row.AddPair(LowerCase(Field.FieldName), TJSONNumber.Create(Field.AsInteger));
             ftBlob:
-              if WithBlob then
-                row.AddPair(LowerCase(Field.FieldName), BlobToBase64(Field))
+              if not WithBlob then
+                row.AddPair(LowerCase(Field.FieldName), 'BLOB')
+              else if BlobAsString then
+                // DB-Zeichensatz NONE -> Bytes als ANSI interpretieren (wie ftMemo)
+                row.AddPair(LowerCase(Field.FieldName),
+                  TEncoding.ANSI.GetString(TBlobField(Field).AsBytes))
               else
-                row.AddPair(LowerCase(Field.FieldName), 'BLOB');
+                row.AddPair(LowerCase(Field.FieldName), BlobToBase64(Field));
           else
             row.AddPair(LowerCase(Field.FieldName), Field.AsString);
           end;

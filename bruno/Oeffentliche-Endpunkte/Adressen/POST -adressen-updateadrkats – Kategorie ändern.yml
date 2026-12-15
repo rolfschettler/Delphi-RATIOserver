@@ -1,11 +1,11 @@
 info:
-  name: POST /adressen/updatekategorie – Kategorie ändern
+  name: POST /adressen/updateadrkats – Kategorie ändern
   type: http
   seq: 19
 
 http:
   method: POST
-  url: "{{baseURL}}/adressen/updatekategorie"
+  url: "{{baseURL}}/adressen/updateadrkats"
   body:
     type: json
     data: |-
@@ -30,7 +30,7 @@ docs: |-
 
   | | |
   |---|---|
-  | **Aufruf** | `POST {{baseURL}}/adressen/updatekategorie` |
+  | **Aufruf** | `POST {{baseURL}}/adressen/updateadrkats` |
   | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
   | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
 
@@ -90,7 +90,7 @@ docs: |-
 
   <details><summary>Für Entwickler</summary>
 
-  - Controller: `TDataModulAdressen.updateKategorie` in `Shared/DataModuls/DataModulAdressenClass.pas`
+  - Controller: `TDataModulAdressen.updateAdrkats` in `Shared/DataModuls/DataModulAdressenClass.pas`
   - Tabelle: `ADRKATS`, Schlüssel `gruppe`
   - Umsetzung: generische Methode `DoUpdate` der Basisklasse `TDataModulTableBase`
   - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.

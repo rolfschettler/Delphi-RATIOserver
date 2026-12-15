@@ -1,0 +1,81 @@
+info:
+  name: GET /toupac/gett_agenturenbyid – Agentur per nr
+  type: http
+  seq: 99
+
+http:
+  method: GET
+  url: "{{baseURL}}/toupac/gett_agenturenbyid"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 1,
+        "fields": "*"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Agentur per nr.** Liefert genau einen Eintrag aus `T_AGENTUREN`, gesucht über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/toupac/gett_agenturenbyid` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Der gesuchte Eintrag. |
+  | `fields` | `"*"` oder Liste | nein | Welche Felder zurückkommen sollen. Weglassen = alle. |
+  | `blobformat` | `"string"` | nein | `"string"` = Inhalt von `bemerkung` direkt als Text statt Base64. |
+
+  ### Verfügbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `nr` | Ganzzahl |
+  | `code` | Text (max. 20 Zeichen) |
+  | `bezeichnung` | Text (max. 120 Zeichen) |
+  | `kennziffer` | Ganzzahl |
+  | `direktinkasso` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `eigenagentur` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `gesperrt` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `sammeln` | Text (max. 4 Zeichen), z.B. `"JA"`/`"NEIN"` |
+  | `bemerkung` | Langtext/Datei |
+  | `prov1` … `prov12` | Kommazahl (12 Felder) |
+  | `provbetrag` | Kommazahl |
+  | `mandant` | Text (max. 30 Zeichen) |
+
+  ### Was zurückkommt
+  ```json
+  {"header": {...}, "data": [ {"nr": 1, "code": "Text", "bezeichnung": "Text", "kennziffer": 10107, ...} ]}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nicht gefunden = leere Liste:** Gibt es den Eintrag nicht, kommt kein Fehler, sondern `"data": []`.
+  - **`nr` muss mitgeschickt werden**, sonst kommt eine Fehlermeldung.
+  - **Dateien und Texte in `bemerkung`** kommen als Base64 (die Datei in Text umgewandelt). Mit `"blobformat": "string"` kommen sie direkt als Text.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.getT_AgenturenById` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_AGENTUREN`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelectOne` der Basisklasse `TDataModulTableBase`
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

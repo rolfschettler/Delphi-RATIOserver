@@ -1,8 +1,9 @@
 object DataModulBaseClass: TDataModulBaseClass
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
-  Height = 480
-  Width = 640
+  Height = 600
+  Width = 800
+  PixelsPerInch = 120
   object Query: TFDQuery
     Connection = Connection
     FetchOptions.AssignedValues = [evItems, evRowsetSize, evUnidirectional]
@@ -20,8 +21,8 @@ object DataModulBaseClass: TDataModulBaseClass
     UpdateOptions.CheckUpdatable = False
     SQL.Strings = (
       '')
-    Left = 208
-    Top = 18
+    Left = 260
+    Top = 23
   end
   object Connection: TFDConnection
     Params.Strings = (
@@ -44,7 +45,7 @@ object DataModulBaseClass: TDataModulBaseClass
     UpdateOptions.CheckReadOnly = False
     UpdateOptions.CheckUpdatable = False
     LoginPrompt = False
-    Left = 88
-    Top = 186
+    Left = 110
+    Top = 233
   end
 end

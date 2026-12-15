@@ -1,0 +1,67 @@
+info:
+  name: POST /toupac/deletet_katalog – Katalog loeschen
+  type: http
+  seq: 96
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/deletet_katalog"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Katalog loeschen.** Löscht einen Eintrag aus `T_KATALOG` endgültig – **und mit ihm alle Reisen dieses Katalogs samt deren Leistungen, Terminen und Packages.**
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/deletet_katalog` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag gelöscht wird. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. bei einem ungültigen Wert für den Schlüssel.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn `nr` fehlt – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Endgültig:** Es gibt keinen Papierkorb und kein Rückgängig.
+  - **⚠ Löscht sehr viel mit:** Datenbank-Trigger entfernen automatisch
+    - alle Katalogreisen des Katalogs (`T_KATALOGREISE` über `katalognr`) und für jede dieser Reisen
+    - Reiseleistungen (`T_REISELEISTUNGEN`), Termine (`T_TERMINE`), Regeln (`T_REGELN`), Routenplanung (`T_ROUTENPLANUNG`), Packages (`T_PACKAGE` – samt Packagedetails), Bilder/Texte (`T_BILDTEXT`) und Übersetzungen (`T_TRANSLATION`).
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch dann kommt `{"status": "OK"}`.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.deleteT_Katalog` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_KATALOG`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoDelete` der Basisklasse `TDataModulTableBase`
+  - Kaskade: `TD_T_KATALOG` → `T_KATALOGREISE`; `TD_T_KATALOGREISE` → `T_REISELEISTUNGEN`, `T_TERMINE`, `T_REGELN`, `T_ROUTENPLANUNG`, `T_PACKAGE`, `T_BILDTEXT`, `T_TRANSLATION`; `TD_T_PACKAGE` → `T_PACKAGEDETAIL`, `T_BILDTEXT`, `T_TRANSLATION`. Ggf. weitere Kaskaden über Delete-Trigger der Untertabellen.
+  - `TDA_T_KATALOG` schreibt CHANGELOG-Eintrag `D`, falls in `KONFIGURATION` `CHANGELOG`/`T_TOURI` aktiv.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

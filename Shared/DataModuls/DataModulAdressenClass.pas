@@ -18,11 +18,11 @@ type
    procedure getAdressenJoinedQuery;
     procedure getAdresseById;
     procedure getNextKennziffer;
-    procedure getKategorien;
-    procedure getKategorieById;
-    procedure insertKategorie;
-    procedure updateKategorie;
-    procedure deleteKategorie;
+    procedure getAdrkats;
+    procedure getAdrkatsById;
+    procedure insertAdrkats;
+    procedure updateAdrkats;
+    procedure deleteAdrkats;
     procedure insertAdresse;
     procedure updateAdresse;
     procedure deleteAdresse;
@@ -45,6 +45,20 @@ type
     procedure getAdrtochter;
     procedure getAdrtochterFiltered;
     procedure getAdrtochterById;
+    procedure getAdrhistory;
+    procedure getAdrhistoryFiltered;
+    procedure getAdrhistoryById;
+    procedure getAdrhistoryKey;
+    procedure insertAdrhistory;
+    procedure updateAdrhistory;
+    procedure deleteAdrhistory;
+    procedure getKontakte;
+    procedure getKontakteFiltered;
+    procedure getKontakteById;
+    procedure getKontakteKey;
+    procedure insertKontakte;
+    procedure updateKontakte;
+    procedure deleteKontakte;
   end;
 
 function CreateDataModulAdressen(Request: TWebRequest; Response: TWebResponse): TObject;
@@ -446,8 +460,8 @@ begin
   Response.Content     := SerializeQuery(Query);
 end;
 
-// Route: /adressen/getkategorien  |  Auth: true  |  LocalOnly: false
-procedure TDataModulAdressen.getKategorien;
+// Route: /adressen/getadrkats  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrkats;
 // Body: { "fields": ["gruppe","bezeichnung",...] | "*", "orderby": "bezeichnung" }
 const
   ALLOWED: array[0..27] of string = (
@@ -460,8 +474,8 @@ begin
   DoSelect('ADRKATS', ALLOWED);
 end;
 
-// Route: /adressen/getkategoriebyid  |  Auth: true  |  LocalOnly: false
-procedure TDataModulAdressen.getKategorieById;
+// Route: /adressen/getadrkatsbyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrkatsById;
 // Body: { "gruppe": 1, "fields": [...] | "*" }
 const
   ALLOWED: array[0..27] of string = (
@@ -474,8 +488,8 @@ begin
   DoSelectOne('ADRKATS', ALLOWED, 'gruppe');
 end;
 
-// Route: /adressen/insertkategorie  |  Auth: true  |  LocalOnly: false
-procedure TDataModulAdressen.insertKategorie;
+// Route: /adressen/insertadrkats  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.insertAdrkats;
 // Body: { "gruppe": 1, "bezeichnung": "...", "kat1": "...", ... }
 const
   ALLOWED: array[0..27] of string = (
@@ -488,8 +502,8 @@ begin
   DoInsert('ADRKATS', ALLOWED);
 end;
 
-// Route: /adressen/updatekategorie  |  Auth: true  |  LocalOnly: false
-procedure TDataModulAdressen.updateKategorie;
+// Route: /adressen/updateadrkats  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.updateAdrkats;
 // Body: { "gruppe": 1, "bezeichnung": "...", "kat1": "...", ... }
 const
   ALLOWED: array[0..26] of string = (
@@ -502,8 +516,8 @@ begin
   DoUpdate('ADRKATS', ALLOWED, 'gruppe');
 end;
 
-// Route: /adressen/deletekategorie  |  Auth: true  |  LocalOnly: false
-procedure TDataModulAdressen.deleteKategorie;
+// Route: /adressen/deleteadrkats  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.deleteAdrkats;
 // Body: { "gruppe": 1 }
 begin
   DoDelete('ADRKATS', 'gruppe');
@@ -873,6 +887,200 @@ const
   );
 begin
   DoSelectOne('ADRTOCHTER', ALLOWED, 'nr');
+end;
+
+// Route: /adressen/getadrhistory  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrhistory;
+// Body: { "fields": ["nr","kennziffer",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..14] of string = (
+    'nr','kennziffer','vorgangnr','art','internenr','erstellt','geaendert','betrag',
+    'bearbeiter','schlagwort','text','beschreibung','datumvon','datumbis','region'
+  );
+begin
+  DoSelect('ADRHISTORY', ALLOWED);
+end;
+
+// Route: /adressen/getadrhistoryfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrhistoryFiltered;
+// Body: { "fields": [...] | "*", "kennziffer": 10003, "art": "GS", "orderby": "erstellt" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..14] of string = (
+    'nr','kennziffer','vorgangnr','art','internenr','erstellt','geaendert','betrag',
+    'bearbeiter','schlagwort','text','beschreibung','datumvon','datumbis','region'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..14] of string = (
+    'nr = :nr',
+    'kennziffer = :kennziffer',
+    'vorgangnr = :vorgangnr',
+    'art = :art',
+    'internenr = :internenr',
+    'erstellt = :erstellt',
+    'geaendert = :geaendert',
+    'betrag = :betrag',
+    'bearbeiter = :bearbeiter',
+    'schlagwort = :schlagwort',
+    'text = :text',
+    'beschreibung = :beschreibung',
+    'datumvon = :datumvon',
+    'datumbis = :datumbis',
+    'region = :region'
+  );
+  FILTER_PARAMS: array[0..14] of string = (
+    'nr', 'kennziffer', 'vorgangnr', 'art', 'internenr', 'erstellt', 'geaendert', 'betrag',
+    'bearbeiter', 'schlagwort', 'text', 'beschreibung', 'datumvon', 'datumbis', 'region'
+  );
+begin
+  DoSelectFilteredDynamic('ADRHISTORY', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /adressen/getadrhistorybyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrhistoryById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..14] of string = (
+    'nr','kennziffer','vorgangnr','art','internenr','erstellt','geaendert','betrag',
+    'bearbeiter','schlagwort','text','beschreibung','datumvon','datumbis','region'
+  );
+begin
+  DoSelectOne('ADRHISTORY', ALLOWED, 'nr');
+end;
+
+// Route: /adressen/getadrhistorykey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrhistoryKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(ADRHISTORY_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /adressen/insertadrhistory  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.insertAdrhistory;
+// Body: { "nr": 42, "kennziffer": 10003, "art": "NL", "text": "...", ... }
+const
+  ALLOWED: array[0..14] of string = (
+    'nr','kennziffer','vorgangnr','art','internenr','erstellt','geaendert','betrag',
+    'bearbeiter','schlagwort','text','beschreibung','datumvon','datumbis','region'
+  );
+begin
+  DoInsert('ADRHISTORY', ALLOWED);
+end;
+
+// Route: /adressen/updateadrhistory  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.updateAdrhistory;
+// Body: { "nr": 42, "text": "...", ... }
+const
+  ALLOWED: array[0..14] of string = (
+    'nr','kennziffer','vorgangnr','art','internenr','erstellt','geaendert','betrag',
+    'bearbeiter','schlagwort','text','beschreibung','datumvon','datumbis','region'
+  );
+begin
+  DoUpdate('ADRHISTORY', ALLOWED, 'nr');
+end;
+
+// Route: /adressen/deleteadrhistory  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.deleteAdrhistory;
+// Body: { "nr": 42 }
+begin
+  DoDelete('ADRHISTORY', 'nr');
+end;
+
+// Route: /adressen/getkontakte  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getKontakte;
+// Body: { "fields": ["nr","kennziffer",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..8] of string = (
+    'nr','kennziffer','verbindung','bemerkung','ansprechperson','hauptkontakt',
+    'newsletter','newsletter_einverstaendnis_am','art'
+  );
+begin
+  DoSelect('KONTAKTE', ALLOWED);
+end;
+
+// Route: /adressen/getkontaktefiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getKontakteFiltered;
+// Body: { "fields": [...] | "*", "kennziffer": 10003, "art": "EMAIL", "orderby": "nr" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..8] of string = (
+    'nr','kennziffer','verbindung','bemerkung','ansprechperson','hauptkontakt',
+    'newsletter','newsletter_einverstaendnis_am','art'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..8] of string = (
+    'nr = :nr',
+    'kennziffer = :kennziffer',
+    'verbindung = :verbindung',
+    'bemerkung = :bemerkung',
+    'ansprechperson = :ansprechperson',
+    'hauptkontakt = :hauptkontakt',
+    'newsletter = :newsletter',
+    'newsletter_einverstaendnis_am = :newsletter_einverstaendnis_am',
+    'art = :art'
+  );
+  FILTER_PARAMS: array[0..8] of string = (
+    'nr', 'kennziffer', 'verbindung', 'bemerkung', 'ansprechperson', 'hauptkontakt',
+    'newsletter', 'newsletter_einverstaendnis_am', 'art'
+  );
+begin
+  DoSelectFilteredDynamic('KONTAKTE', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /adressen/getkontaktebyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getKontakteById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..8] of string = (
+    'nr','kennziffer','verbindung','bemerkung','ansprechperson','hauptkontakt',
+    'newsletter','newsletter_einverstaendnis_am','art'
+  );
+begin
+  DoSelectOne('KONTAKTE', ALLOWED, 'nr');
+end;
+
+// Route: /adressen/getkontaktekey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getKontakteKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(KONTAKTE_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /adressen/insertkontakte  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.insertKontakte;
+// Body: { "nr": 42, "kennziffer": 10003, "art": "...", "verbindung": "...", ... }
+const
+  ALLOWED: array[0..8] of string = (
+    'nr','kennziffer','verbindung','bemerkung','ansprechperson','hauptkontakt',
+    'newsletter','newsletter_einverstaendnis_am','art'
+  );
+begin
+  DoInsert('KONTAKTE', ALLOWED);
+end;
+
+// Route: /adressen/updatekontakte  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.updateKontakte;
+// Body: { "nr": 42, "verbindung": "...", ... }
+const
+  ALLOWED: array[0..8] of string = (
+    'nr','kennziffer','verbindung','bemerkung','ansprechperson','hauptkontakt',
+    'newsletter','newsletter_einverstaendnis_am','art'
+  );
+begin
+  DoUpdate('KONTAKTE', ALLOWED, 'nr');
+end;
+
+// Route: /adressen/deletekontakte  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.deleteKontakte;
+// Body: { "nr": 42 }
+begin
+  DoDelete('KONTAKTE', 'nr');
 end;
 
 end.

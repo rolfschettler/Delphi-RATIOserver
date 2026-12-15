@@ -1,0 +1,83 @@
+info:
+  name: POST /storedprocedures/gutscheinstorno – Gutschein stornieren
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseURL}}/storedprocedures/gutscheinstorno"
+  body:
+    type: json
+    data: |-
+      {
+        "gsnr": 18576,
+        "grund": "Kunde hat storniert"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Antwort ist OK", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body && body.status).to.equal("OK");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Gutschein stornieren.** Alle Buchungen des Gutscheins in der Finanzbuchhaltung werden mit umgekehrtem Vorzeichen gegengebucht. Danach wird der Gutschein als storniert markiert.
+
+  > ⚠️ **Schreibt in die Finanzbuchhaltung (Tabelle `FIBU`) und in die Tabelle `GUTSCHEIN`.** Nur mit Testdaten ausprobieren. Das Storno lässt sich über die API nicht zurücknehmen.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/storedprocedures/gutscheinstorno` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `gsnr` | Ganzzahl > 0 | **ja** | Nummer des Gutscheins (`GUTSCHEIN.NR`) |
+  | `grund` | Text (max. 50 Zeichen, längerer Text wird abgeschnitten) | nein | Stornogrund, landet in `GUTSCHEIN.STORNOGRUND`. Standard: leer. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK", "message": "Gutschein 18576 storniert"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401**: nicht angemeldet oder Token abgelaufen.
+  - **403**: keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung mit Status 500**, immer mit `"status": "error"`:
+    - `Parameter "gsnr" fehlt`: `gsnr` fehlt, ist `null`, keine Zahl oder ≤ 0.
+    - `Gutschein 18576 nicht gefunden`: Es gibt keinen Gutschein mit dieser Nummer.
+    - `Gutschein 18576 ist bereits storniert (Grund: …)`: Der Gutschein ist schon storniert. Es wird **nichts** gebucht.
+  - **400** mit Fehlermeldung: Fehler in der Datenbank. Alle Änderungen dieses Aufrufs werden dann zurückgenommen.
+
+  ### Gut zu wissen
+  - **Keine doppelte Stornierung:** Der Endpunkt prüft vorher, ob der Gutschein schon storniert ist, und weist den Aufruf dann ab. Die Prozedur selbst würde sonst die Storno-Buchungen ein zweites Mal anlegen.
+  - Die Gegenbuchungen bekommen die Art `SG`, das heutige Datum und den Text `STORNO: <Nachname>`. Sie gelten sofort als gebucht.
+  - Am Gutschein werden `STORNIERT = 'JA'`, `STORNOGRUND` und `STORNIERT_AM` (heute) gesetzt.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulStoredProcedures.GutscheinStorno` in `Shared/DataModuls/DataModulStoredProceduresClass.pas`
+  - Vorprüfung: `SELECT STORNIERT, STORNOGRUND FROM GUTSCHEIN WHERE NR = :gsnr`
+  - Aufruf: `EXECUTE PROCEDURE GUTSCHEINSTORNO(:gsnr, :grund)` in einer Transaktion (`StartTransaction`/`Commit`, bei Fehler `Rollback`)
+  - Prozedur (Signatur aus `RDB$PROCEDURE_PARAMETERS`): Eingaben `GSNR INTEGER`, `GRUND CHAR(50)`, Ausgabe `STGRUND CHAR(50)` (wird nicht zurückgegeben)
+  - **Auffälligkeit:** Die Prozedur führt `SUSPEND` nur aus, wenn der Gutschein schon storniert ist, und läuft danach weiter. Per `SELECT` aufgerufen, würde sie doppelt stornieren. Deshalb gibt es die Vorprüfung im Endpunkt.
+  - Der Server wertet die HTTP-Methode nicht aus. GET und POST funktionieren gleich.
+
+  </details>

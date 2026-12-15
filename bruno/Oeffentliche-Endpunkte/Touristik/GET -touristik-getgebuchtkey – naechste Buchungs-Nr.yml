@@ -1,0 +1,54 @@
+info:
+  name: GET /touristik/getgebuchtkey – naechste Buchungs-Nr
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseURL}}/touristik/getgebuchtkey"
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **naechste Buchungs-Nr.** Reserviert die nächste freie Buchungsnummer (`nr`) und gibt sie zurück – typischerweise vor dem Anlegen einer neuen Buchung.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/touristik/getgebuchtkey` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Nichts – ein Body wird nicht benötigt.
+
+  ### Was zurückkommt
+  ```json
+  {"header": {"nr": "ftlargeint"}, "data": [ {"nr": 4711} ]}
+  ```
+  Die neue Nummer steht in `data[0].nr`.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+
+  ### Gut zu wissen
+  - **Das ist die Buchungsnummer `nr`, nicht die Vorgangsnummer.** Die Vorgangsnummer (`vorgang`, z.B. `"BU4711"`) vergibt die Datenbank beim Anlegen automatisch aus einem eigenen Zähler, wenn `vorgang` weggelassen wird. `nr` und Vorgangszahl können daher auseinanderlaufen.
+  - **Jeder Aufruf verbraucht eine Nummer** – auch wenn danach nichts angelegt wird. Lücken in der Nummerierung sind deshalb normal.
+  - **Die Nummer gehört dir:** Kein anderer Aufruf bekommt dieselbe Nummer.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulTouristik.getGebuchtKey` in `Shared/DataModuls/DataModulTouristikClass.pas`
+  - InterBase-Generator `GEBUCHT_NR_GEN` (`GEN_ID(GEBUCHT_NR_GEN, 1)`) – derselbe, den Trigger `TI_GEBUCHT` für eine leere `nr` nutzt.
+  - `GEBUCHT_VORGANG_GEN` gehört zur Vorgangsnummer (`TI2_GEBUCHT`: `vorgang = 'BU' || GEN_ID(GEBUCHT_VORGANG_GEN,1)`) und wird hier bewusst nicht verwendet (Abstimmung 2026-11-18).
+  - Der Server wertet die HTTP-Methode nicht aus.
+
+  </details>

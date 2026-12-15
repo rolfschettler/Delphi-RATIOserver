@@ -16,7 +16,7 @@ uses
   frxFDComponents, frxDesgn, frxChart, frxCross, frxChBox, frxTableObject, frxBarcode, frxDCtrl, frxGradient,
   frxExportHelpers, frxExportHTMLDiv, frxRich, frxExportBaseImageSettingsDialog, frCoreClasses,
   IBX.IBDatabase, frxIBXComponents, frxOLE, frxPDFViewer, IBX.IBCustomDataSet,
-   IBX.IBQuery;
+   IBX.IBQuery, frxIBXQueryBuilder;
 
 type
   TReportForm = class(TDataModule)
@@ -109,10 +109,13 @@ begin
     IBDatabase1.Params.Values['user_name'] := Connection.Params.Values['User_Name'];
     IBDatabase1.Params.Values['password'] := Connection.Params.Values['Password'];
     IBDatabase1.Params.Values['lc_ctype'] := Connection.Params.Values['CharacterSet'];
+    IBDatabase1.Params.Values['sql_dialect'] :='1';
+    IBDatabase1.SQLDialect:=1;
     IBDatabase1.Connected := true;
   end;
 
 end;
+
 
 function TReportForm.ContainsForbiddenComponentsInStream(AStream: TStream): Boolean;
 var
