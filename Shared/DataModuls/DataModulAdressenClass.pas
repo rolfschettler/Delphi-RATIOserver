@@ -19,7 +19,9 @@ type
     procedure getAdresseById;
     procedure getNextKennziffer;
     procedure getAdrkats;
+    procedure getAdrkatsFiltered;
     procedure getAdrkatsById;
+    procedure getAdrkatsKey;
     procedure insertAdrkats;
     procedure updateAdrkats;
     procedure deleteAdrkats;
@@ -474,6 +476,58 @@ begin
   DoSelect('ADRKATS', ALLOWED);
 end;
 
+// Route: /adressen/getadrkatsfiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrkatsFiltered;
+// Body: { "fields": [...] | "*", "debitkredit": "K", "orderby": "bezeichnung" }
+// Alle Filter-Parameter sind optional – nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..27] of string = (
+    'gruppe','kat1','kat2','kat3','kat4','kat5','kat6','kat7',
+    'kat8','kat9','kat10','kat11','kat12','bezeichnung','debitkredit',
+    'symbol','kat13','kat14','kat15','kat16','kat17','kat18','kat19',
+    'kat20','kat21','kat22','kat23','kat24'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS übereinstimmen).
+  CONDITIONS: array[0..27] of string = (
+    'gruppe = :gruppe',
+    'kat1 = :kat1',
+    'kat2 = :kat2',
+    'kat3 = :kat3',
+    'kat4 = :kat4',
+    'kat5 = :kat5',
+    'kat6 = :kat6',
+    'kat7 = :kat7',
+    'kat8 = :kat8',
+    'kat9 = :kat9',
+    'kat10 = :kat10',
+    'kat11 = :kat11',
+    'kat12 = :kat12',
+    'bezeichnung = :bezeichnung',
+    'debitkredit = :debitkredit',
+    'symbol = :symbol',
+    'kat13 = :kat13',
+    'kat14 = :kat14',
+    'kat15 = :kat15',
+    'kat16 = :kat16',
+    'kat17 = :kat17',
+    'kat18 = :kat18',
+    'kat19 = :kat19',
+    'kat20 = :kat20',
+    'kat21 = :kat21',
+    'kat22 = :kat22',
+    'kat23 = :kat23',
+    'kat24 = :kat24'
+  );
+  FILTER_PARAMS: array[0..27] of string = (
+    'gruppe', 'kat1', 'kat2', 'kat3', 'kat4', 'kat5', 'kat6', 'kat7',
+    'kat8', 'kat9', 'kat10', 'kat11', 'kat12', 'bezeichnung', 'debitkredit',
+    'symbol', 'kat13', 'kat14', 'kat15', 'kat16', 'kat17', 'kat18', 'kat19',
+    'kat20', 'kat21', 'kat22', 'kat23', 'kat24'
+  );
+begin
+  DoSelectFilteredDynamic('ADRKATS', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
 // Route: /adressen/getadrkatsbyid  |  Auth: true  |  LocalOnly: false
 procedure TDataModulAdressen.getAdrkatsById;
 // Body: { "gruppe": 1, "fields": [...] | "*" }
@@ -486,6 +540,16 @@ const
   );
 begin
   DoSelectOne('ADRKATS', ALLOWED, 'gruppe');
+end;
+
+// Route: /adressen/getadrkatskey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulAdressen.getAdrkatsKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(ADRKATS_GRUPPE_GEN, 1) AS gruppe FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
 end;
 
 // Route: /adressen/insertadrkats  |  Auth: true  |  LocalOnly: false

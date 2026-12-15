@@ -16,7 +16,7 @@ uses
   frxFDComponents, frxDesgn, frxChart, frxCross, frxChBox, frxTableObject, frxBarcode, frxDCtrl, frxGradient,
   frxExportHelpers, frxExportHTMLDiv, frxRich, frxExportBaseImageSettingsDialog, frCoreClasses,
   IBX.IBDatabase, frxIBXComponents, frxOLE, frxPDFViewer, IBX.IBCustomDataSet,
-   IBX.IBQuery, frxIBXQueryBuilder;
+   IBX.IBQuery;
 
 type
   TReportForm = class(TDataModule)

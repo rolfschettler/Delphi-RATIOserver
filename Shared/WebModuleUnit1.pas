@@ -527,7 +527,9 @@ begin
   FRouter.AddRoute('/adressen/deleteadressen',       CreateDataModulAdressen, TDataModulAdressen(nil).deleteAdresse);
 
   FRouter.AddRoute('/adressen/getadrkats',          CreateDataModulAdressen, TDataModulAdressen(nil).getAdrkats);
+  FRouter.AddRoute('/adressen/getadrkatsfiltered',  CreateDataModulAdressen, TDataModulAdressen(nil).getAdrkatsFiltered);
   FRouter.AddRoute('/adressen/getadrkatsbyid',      CreateDataModulAdressen, TDataModulAdressen(nil).getAdrkatsById);
+  FRouter.AddRoute('/adressen/getadrkatskey',       CreateDataModulAdressen, TDataModulAdressen(nil).getAdrkatsKey);
   FRouter.AddRoute('/adressen/insertadrkats',       CreateDataModulAdressen, TDataModulAdressen(nil).insertAdrkats);
   FRouter.AddRoute('/adressen/updateadrkats',       CreateDataModulAdressen, TDataModulAdressen(nil).updateAdrkats);
   FRouter.AddRoute('/adressen/deleteadrkats',       CreateDataModulAdressen, TDataModulAdressen(nil).deleteAdrkats);
