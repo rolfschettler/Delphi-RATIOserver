@@ -118,6 +118,13 @@ type
     procedure insertT_Agenturen;
     procedure updateT_Agenturen;
     procedure deleteT_Agenturen;
+    procedure getT_Lpreise;
+    procedure getT_LpreiseFiltered;
+    procedure getT_LpreiseById;
+    procedure getT_LpreiseKey;
+    procedure insertT_Lpreise;
+    procedure updateT_Lpreise;
+    procedure deleteT_Lpreise;
   end;
 
 
@@ -2224,6 +2231,126 @@ procedure TDataModulToupac.deleteT_Agenturen;
 // Body: { "nr": 42 }
 begin
   DoDelete('T_AGENTUREN', 'nr');
+end;
+
+// Route: /toupac/gett_lpreise  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_Lpreise;
+// Body: { "fields": ["nr","leistungnr",...] | "*", "orderby": "nr" }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','leistungnr','von','bis','preis','berechnungsart','preisfilter','maxtage',
+    'mintage','berechnungmin','berechnungmax','katalognr','typ','preis_ek',
+    'personen_von','personen_bis','termin_am','hinweis','vertragnr','refnr',
+    'reftable','kennziffer','reservierungsnr'
+  );
+begin
+  DoSelect('T_LPREISE', ALLOWED);
+end;
+
+// Route: /toupac/gett_lpreisefiltered  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_LpreiseFiltered;
+// Body: { "fields": [...] | "*", "leistungnr": 4711, "katalognr": 1, "orderby": "von" }
+// Alle Filter-Parameter sind optional - nur im Body vorhandene Parameter werden als WHERE-Bedingung eingesetzt.
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','leistungnr','von','bis','preis','berechnungsart','preisfilter','maxtage',
+    'mintage','berechnungmin','berechnungmax','katalognr','typ','preis_ek',
+    'personen_von','personen_bis','termin_am','hinweis','vertragnr','refnr',
+    'reftable','kennziffer','reservierungsnr'
+  );
+  // Eine Bedingung pro Parameter (Index muss mit FILTER_PARAMS uebereinstimmen).
+  CONDITIONS: array[0..22] of string = (
+    'nr = :nr',
+    'leistungnr = :leistungnr',
+    'von = :von',
+    'bis = :bis',
+    'preis = :preis',
+    'berechnungsart = :berechnungsart',
+    'preisfilter = :preisfilter',
+    'maxtage = :maxtage',
+    'mintage = :mintage',
+    'berechnungmin = :berechnungmin',
+    'berechnungmax = :berechnungmax',
+    'katalognr = :katalognr',
+    'typ = :typ',
+    'preis_ek = :preis_ek',
+    'personen_von = :personen_von',
+    'personen_bis = :personen_bis',
+    'termin_am = :termin_am',
+    'hinweis = :hinweis',
+    'vertragnr = :vertragnr',
+    'refnr = :refnr',
+    'reftable = :reftable',
+    'kennziffer = :kennziffer',
+    'reservierungsnr = :reservierungsnr'
+  );
+  FILTER_PARAMS: array[0..22] of string = (
+    'nr','leistungnr','von','bis','preis','berechnungsart','preisfilter','maxtage',
+    'mintage','berechnungmin','berechnungmax','katalognr','typ','preis_ek',
+    'personen_von','personen_bis','termin_am','hinweis','vertragnr','refnr',
+    'reftable','kennziffer','reservierungsnr'
+  );
+begin
+  DoSelectFilteredDynamic('T_LPREISE', ALLOWED, CONDITIONS, FILTER_PARAMS);
+end;
+
+// Route: /toupac/gett_lpreisebyid  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_LpreiseById;
+// Body: { "nr": 42, "fields": [...] | "*" }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','leistungnr','von','bis','preis','berechnungsart','preisfilter','maxtage',
+    'mintage','berechnungmin','berechnungmax','katalognr','typ','preis_ek',
+    'personen_von','personen_bis','termin_am','hinweis','vertragnr','refnr',
+    'reftable','kennziffer','reservierungsnr'
+  );
+begin
+  DoSelectOne('T_LPREISE', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/gett_lpreisekey  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.getT_LpreiseKey;
+begin
+  Query.SQL.Text := 'SELECT GEN_ID(T_LPREISE_NR_GEN,1) AS nr FROM RDB$DATABASE';
+  Query.Open;
+  Response.ContentType := 'application/json';
+  Response.StatusCode  := 200;
+  Response.Content     := SerializeQuery(Query);
+end;
+
+// Route: /toupac/insertt_lpreise  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.insertT_Lpreise;
+// Body: { "nr": 42, "leistungnr": 4711, "von": "2027-01-01", "preis": 99.50, ... }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','leistungnr','von','bis','preis','berechnungsart','preisfilter','maxtage',
+    'mintage','berechnungmin','berechnungmax','katalognr','typ','preis_ek',
+    'personen_von','personen_bis','termin_am','hinweis','vertragnr','refnr',
+    'reftable','kennziffer','reservierungsnr'
+  );
+begin
+  DoInsert('T_LPREISE', ALLOWED);
+end;
+
+// Route: /toupac/updatet_lpreise  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.updateT_Lpreise;
+// Body: { "nr": 42, "preis": 109.00, ... }
+const
+  ALLOWED: array[0..22] of string = (
+    'nr','leistungnr','von','bis','preis','berechnungsart','preisfilter','maxtage',
+    'mintage','berechnungmin','berechnungmax','katalognr','typ','preis_ek',
+    'personen_von','personen_bis','termin_am','hinweis','vertragnr','refnr',
+    'reftable','kennziffer','reservierungsnr'
+  );
+begin
+  DoUpdate('T_LPREISE', ALLOWED, 'nr');
+end;
+
+// Route: /toupac/deletet_lpreise  |  Auth: true  |  LocalOnly: false
+procedure TDataModulToupac.deleteT_Lpreise;
+// Body: { "nr": 42 }
+begin
+  DoDelete('T_LPREISE', 'nr');
 end;
 
 end.

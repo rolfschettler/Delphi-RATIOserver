@@ -1,0 +1,99 @@
+info:
+  name: GET /toupac/gett_lpreisebyid – Leistungspreis per nr
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseURL}}/toupac/gett_lpreisebyid"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 1093,
+        "fields": "*"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Antwort enthaelt data-Liste", function () { expect(body && body.data).to.be.an("array"); });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Leistungspreis per nr.** Liefert genau einen Eintrag aus `T_LPREISE`, gesucht über `nr`.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/toupac/gett_lpreisebyid` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Der gesuchte Eintrag. |
+  | `fields` | `"*"` oder Liste | nein | Welche Felder zurückkommen sollen. Weglassen = alle. |
+
+  ### Verfügbare Felder
+  | Feld | Typ |
+  |---|---|
+  | `nr` | Ganzzahl (Schlüssel) |
+  | `leistungnr` | Ganzzahl |
+  | `von` | Datum/Uhrzeit |
+  | `bis` | Datum/Uhrzeit |
+  | `preis` | Kommazahl (2 Nachkommastellen) |
+  | `berechnungsart` | Text (max. 4 Zeichen), z.B. `"S"` |
+  | `preisfilter` | Text (max. 40 Zeichen) |
+  | `maxtage` | Ganzzahl |
+  | `mintage` | Ganzzahl |
+  | `berechnungmin` | Ganzzahl |
+  | `berechnungmax` | Ganzzahl |
+  | `katalognr` | Ganzzahl |
+  | `typ` | Text (max. 2 Zeichen), z.B. `"VK"` |
+  | `preis_ek` | Kommazahl (2 Nachkommastellen) |
+  | `personen_von` | Ganzzahl |
+  | `personen_bis` | Ganzzahl |
+  | `termin_am` | Datum/Uhrzeit |
+  | `hinweis` | Text (max. 50 Zeichen) |
+  | `vertragnr` | Ganzzahl |
+  | `refnr` | Ganzzahl |
+  | `reftable` | Text (max. 80 Zeichen) |
+  | `kennziffer` | Ganzzahl |
+  | `reservierungsnr` | Text (max. 50 Zeichen) |
+
+  ### Was zurückkommt
+  ```json
+  {"header": {...}, "data": [ {"nr": 1093, "leistungnr": -103, "preis": 42, "katalognr": 102, ...} ]}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Nicht gefunden = leere Liste:** Gibt es den Eintrag nicht, kommt kein Fehler, sondern `"data": []`.
+  - **`nr` muss mitgeschickt werden**, sonst kommt eine Fehlermeldung.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.getT_LpreiseById` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_LPREISE`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelectOne` der Basisklasse `TDataModulTableBase`
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

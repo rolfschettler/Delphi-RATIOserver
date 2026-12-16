@@ -1,0 +1,73 @@
+info:
+  name: POST /toupac/deletet_lpreise – Leistungspreis loeschen
+  type: http
+  seq: 110
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/deletet_lpreise"
+  body:
+    type: json
+    data: |-
+      {
+        "nr": 42
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Status OK", function () { expect(body && body.status).to.equal("OK"); });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Leistungspreis loeschen.** Löscht einen Eintrag aus `T_LPREISE` endgültig.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/deletet_lpreise` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `nr` | Ganzzahl | **ja** | Welcher Eintrag gelöscht wird. |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. bei einem ungültigen Wert für den Schlüssel.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn `nr` fehlt – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Endgültig:** Es gibt keinen Papierkorb und kein Rückgängig.
+  - **Keine Meldung, wenn es den Eintrag nicht gibt:** Auch dann kommt `{"status": "OK"}`.
+  - **Abhängige Daten:** Die Datenbank kennt keine festen Verknüpfungen zu dieser Tabelle – es wird nichts mitgelöscht und nichts blockiert.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.deleteT_Lpreise` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_LPREISE`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoDelete` der Basisklasse `TDataModulTableBase`
+  - Kein Before-Delete-Trigger; `TDA_T_LPREISE` schreibt nur einen CHANGELOG-Eintrag `D`, falls in `KONFIGURATION` `CHANGELOG`/`T_TOURI` aktiv.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

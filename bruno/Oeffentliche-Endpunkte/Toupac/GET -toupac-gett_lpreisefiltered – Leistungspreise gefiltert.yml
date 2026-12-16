@@ -1,0 +1,122 @@
+info:
+  name: GET /toupac/gett_lpreisefiltered – Leistungspreise gefiltert
+  type: http
+  seq: 105
+
+http:
+  method: GET
+  url: "{{baseURL}}/toupac/gett_lpreisefiltered"
+  body:
+    type: json
+    data: |-
+      {
+        "fields": "*",
+        "katalognr": 102,
+        "leistungnr": -103,
+        "orderby": "von"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Antwort enthaelt data-Liste", function () {
+          const d = body && (Array.isArray(body.data) ? body.data : (body.data && body.data.data));
+          expect(d).to.be.an("array");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Leistungspreise gefiltert.** Sucht Einträge in `T_LPREISE` – du gibst die Suchkriterien als Felder im Body mit.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `GET {{baseURL}}/toupac/gett_lpreisefiltered` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Suchkriterien (Filter)
+  **Alle Felder außer Blobfeldern und Passwortfeldern können als Filterparameter verwendet werden.** `T_LPREISE` hat weder Blob- noch Passwortfelder – damit sind **alle 23 Felder** filterbar.
+
+  So funktioniert die Suche:
+  - Jedes mitgeschickte Feld ist ein Kriterium, z.B. `{"katalognr": 102}`.
+  - **Mehrere Kriterien müssen alle zutreffen** (UND): `{"katalognr": 102, "leistungnr": -103}`.
+  - **Der Wert muss genau stimmen** – keine Teilsuche, kein „von–bis“-Bereich, Groß-/Kleinschreibung zählt.
+  - Kommazahlen mit Punkt angeben, z.B. `{"preis": 42.00}`.
+  - Datum als `"2026-09-01"` oder mit Uhrzeit `"2026-09-01 08:00:00"`. Bei Feldern mit Uhrzeit findet ein reines Datum nur Einträge um 00:00 Uhr.
+  - Ohne Kriterien kommen alle Einträge.
+
+  ### Weitere Angaben (optional)
+  | Parameter | Wert | Pflicht | Bedeutung |
+  |---|---|---|---|
+  | `fields` | `"*"` oder Liste, z.B. `["nr","leistungnr","preis"]` | nein | Welche Felder zurückkommen sollen. `"*"` oder weglassen = alle Felder aus der Liste unten. |
+  | `orderby` | Feldname | nein | Sortierung nach genau einem Feld, aufsteigend. |
+  | `limit` | Zahl | nein | Höchstens so viele Datensätze liefern (zum Blättern). Weglassen = alle. |
+  | `offset` | Zahl | nein | So viele Datensätze überspringen (nur zusammen mit `limit`). Beispiel: `limit` 20 und `offset` 40 = Seite 3. |
+
+  ### Verfügbare Felder (für `fields`, `orderby` und als Filter)
+  | Feld | Typ | als Filter |
+  |---|---|---|
+  | `nr` | Ganzzahl (Schlüssel) | ja |
+  | `leistungnr` | Ganzzahl | ja |
+  | `von` | Datum/Uhrzeit | ja |
+  | `bis` | Datum/Uhrzeit | ja |
+  | `preis` | Kommazahl (2 Nachkommastellen) | ja |
+  | `berechnungsart` | Text (max. 4 Zeichen), z.B. `"S"` | ja |
+  | `preisfilter` | Text (max. 40 Zeichen) | ja |
+  | `maxtage` | Ganzzahl | ja |
+  | `mintage` | Ganzzahl | ja |
+  | `berechnungmin` | Ganzzahl | ja |
+  | `berechnungmax` | Ganzzahl | ja |
+  | `katalognr` | Ganzzahl | ja |
+  | `typ` | Text (max. 2 Zeichen), z.B. `"VK"` | ja |
+  | `preis_ek` | Kommazahl (2 Nachkommastellen) | ja |
+  | `personen_von` | Ganzzahl | ja |
+  | `personen_bis` | Ganzzahl | ja |
+  | `termin_am` | Datum/Uhrzeit | ja |
+  | `hinweis` | Text (max. 50 Zeichen) | ja |
+  | `vertragnr` | Ganzzahl | ja |
+  | `refnr` | Ganzzahl | ja |
+  | `reftable` | Text (max. 80 Zeichen) | ja |
+  | `kennziffer` | Ganzzahl | ja |
+  | `reservierungsnr` | Text (max. 50 Zeichen) | ja |
+
+  ### Was zurückkommt
+  ```json
+  {
+    "header": {"nr": "ftinteger", ...},
+    "data": [ {"nr": 1093, "leistungnr": -103, "preis": 42, "katalognr": 102, ...} ]
+  }
+  ```
+  `data` enthält die Datensätze, `header` nennt zu jedem Feld den technischen Typ. **Mit `limit`** sieht die Antwort so aus: `{"total": 123, "limit": 20, "offset": 0, "data": { "header": ..., "data": [...] }}` – `total` ist die Gesamtzahl aller Treffer.
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **Fehlermeldung im Text** (`{"status":"error","message":"..."}`), z.B. wenn ein Feldname in `fields` oder `orderby` nicht erlaubt ist. Achtung: Solche Fehler kommen teilweise mit HTTP-Status 200 – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **Achtung bei Tippfehlern:** Ein falsch geschriebener Feldname wird einfach ignoriert – dann kommen *alle* Einträge statt der gesuchten.
+  - **Felder mit fester Länge** (`berechnungsart`, `preisfilter`, `typ`, `reservierungsnr`) werden in der Datenbank mit Leerzeichen aufgefüllt; `"S"` findet trotzdem den gespeicherten Wert `"S   "`.
+  - Der Body muss mindestens `{}` sein, sonst kommt ein Fehler.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.getT_LpreiseFiltered` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_LPREISE`, Schlüssel `nr`
+  - Umsetzung: generische Methode `DoSelectFilteredDynamic` der Basisklasse `TDataModulTableBase`; alle 23 Felder in `ALLOWED`, `CONDITIONS` und `FILTER_PARAMS` (jeweils `feld = :feld`)
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>

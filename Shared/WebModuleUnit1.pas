@@ -893,6 +893,13 @@ begin
   FRouter.AddRoute('/toupac/insertt_agenturen',        CreateDataModulToupac, TDataModulToupac(nil).insertT_Agenturen);
   FRouter.AddRoute('/toupac/updatet_agenturen',        CreateDataModulToupac, TDataModulToupac(nil).updateT_Agenturen);
   FRouter.AddRoute('/toupac/deletet_agenturen',        CreateDataModulToupac, TDataModulToupac(nil).deleteT_Agenturen);
+  FRouter.AddRoute('/toupac/gett_lpreise',             CreateDataModulToupac, TDataModulToupac(nil).getT_Lpreise);
+  FRouter.AddRoute('/toupac/gett_lpreisefiltered',     CreateDataModulToupac, TDataModulToupac(nil).getT_LpreiseFiltered);
+  FRouter.AddRoute('/toupac/gett_lpreisebyid',         CreateDataModulToupac, TDataModulToupac(nil).getT_LpreiseById);
+  FRouter.AddRoute('/toupac/gett_lpreisekey',          CreateDataModulToupac, TDataModulToupac(nil).getT_LpreiseKey);
+  FRouter.AddRoute('/toupac/insertt_lpreise',          CreateDataModulToupac, TDataModulToupac(nil).insertT_Lpreise);
+  FRouter.AddRoute('/toupac/updatet_lpreise',          CreateDataModulToupac, TDataModulToupac(nil).updateT_Lpreise);
+  FRouter.AddRoute('/toupac/deletet_lpreise',          CreateDataModulToupac, TDataModulToupac(nil).deleteT_Lpreise);
 
 
 

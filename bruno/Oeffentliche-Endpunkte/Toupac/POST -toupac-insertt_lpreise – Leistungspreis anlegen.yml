@@ -1,0 +1,107 @@
+info:
+  name: POST /toupac/insertt_lpreise – Leistungspreis anlegen
+  type: http
+  seq: 108
+
+http:
+  method: POST
+  url: "{{baseURL}}/toupac/insertt_lpreise"
+  body:
+    type: json
+    data: |-
+      {
+        "leistungnr": -103,
+        "von": "2027-01-01",
+        "bis": "2027-12-31",
+        "preis": 45.00,
+        "preis_ek": 30.00,
+        "berechnungsart": "S",
+        "katalognr": 102,
+        "typ": "VK",
+        "hinweis": "Testpreis aus Bruno"
+      }
+  auth:
+    type: bearer
+    token: "{{jwttoken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let body;
+        try { body = res.getBody(); if (typeof body === "string") body = JSON.parse(body); } catch (e) { body = null; }
+        test("Status 200", function () { expect(res.getStatus()).to.equal(200); });
+        test("Status OK", function () { expect(body && body.status).to.equal("OK"); });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+docs: |-
+  **Leistungspreis anlegen.** Legt einen neuen Eintrag in `T_LPREISE` an.
+
+  | | |
+  |---|---|
+  | **Aufruf** | `POST {{baseURL}}/toupac/insertt_lpreise` |
+  | **Anmeldung** | nötig – Token aus `/login` (wird in Bruno automatisch mitgeschickt) |
+  | **Berechtigung** | Der Benutzer braucht diesen Endpunkt in seinen Rollen (sonst Fehler 403) |
+
+  ### Was du mitschickst
+  Die gewünschten Felder als `"feld": wert`. Nicht mitgeschickte Felder bleiben leer, `null` macht ein Feld ausdrücklich leer.
+
+  | Feld | Typ | Pflicht / Standard |
+  |---|---|---|
+  | `nr` | Ganzzahl (Schlüssel) | nein – wird automatisch vergeben, wenn sie fehlt |
+  | `leistungnr` | Ganzzahl |  |
+  | `von` | Datum/Uhrzeit |  |
+  | `bis` | Datum/Uhrzeit |  |
+  | `preis` | Kommazahl (2 Nachkommastellen) |  |
+  | `berechnungsart` | Text (max. 4 Zeichen), z.B. `"S"` |  |
+  | `preisfilter` | Text (max. 40 Zeichen) | nein – Standard `""` (leer) |
+  | `maxtage` | Ganzzahl |  |
+  | `mintage` | Ganzzahl |  |
+  | `berechnungmin` | Ganzzahl |  |
+  | `berechnungmax` | Ganzzahl |  |
+  | `katalognr` | Ganzzahl |  |
+  | `typ` | Text (max. 2 Zeichen), z.B. `"VK"` | nein – Standard `"VK"` |
+  | `preis_ek` | Kommazahl (2 Nachkommastellen) |  |
+  | `personen_von` | Ganzzahl |  |
+  | `personen_bis` | Ganzzahl |  |
+  | `termin_am` | Datum/Uhrzeit |  |
+  | `hinweis` | Text (max. 50 Zeichen) |  |
+  | `vertragnr` | Ganzzahl |  |
+  | `refnr` | Ganzzahl |  |
+  | `reftable` | Text (max. 80 Zeichen) |  |
+  | `kennziffer` | Ganzzahl |  |
+  | `reservierungsnr` | Text (max. 50 Zeichen) |  |
+
+  ### Was zurückkommt
+  ```json
+  {"status": "OK"}
+  ```
+
+  ### Was schiefgehen kann
+  - **401** – nicht angemeldet oder Token abgelaufen → neu einloggen.
+  - **403** – keine Berechtigung für diesen Endpunkt.
+  - **400** mit Fehlermeldung – die Datenbank lehnt die Daten ab, z.B. `nr` schon vergeben, Text zu lang für das Feld, Buchstaben in einem Zahlenfeld oder ungültiges Datum.
+  - **Fehlermeldung mit Status 200** (`{"status":"error","message":"..."}`), z.B. wenn kein einziges gültiges Feld mitgeschickt wurde – deshalb immer auf `"status": "error"` prüfen.
+
+  ### Gut zu wissen
+  - **`nr` ist optional:** Fehlt sie, vergibt die Datenbank die nächste Nummer automatisch. Die Antwort enthält die Nummer aber nicht – wer sie braucht, holt sie vorher über `/toupac/gett_lpreisekey` und schickt sie mit.
+  - **Standardwerte:** Ohne `typ` wird `"VK"` gespeichert, ohne `preisfilter` ein leerer Text (wichtig für die Sortierung in der Preisfindung).
+  - **Kommazahlen** mit Punkt angeben, z.B. `45.50`; **Datum** als `"2027-01-01"` oder `"2027-01-01 08:00:00"`.
+  - **Unbekannte Felder werden ohne Meldung ignoriert.** Ein Tippfehler im Feldnamen fällt also nicht auf – das Feld bleibt einfach leer.
+
+  <details><summary>Für Entwickler</summary>
+
+  - Controller: `TDataModulToupac.insertT_Lpreise` in `Shared/DataModuls/DataModulToupacClass.pas`
+  - Tabelle: `T_LPREISE`, Schlüssel `nr` (NOT NULL)
+  - Umsetzung: generische Methode `DoInsert` der Basisklasse `TDataModulTableBase`
+  - Trigger `TI_T_LPREISE` (before insert): `nr` per `GEN_ID(T_LPREISE_NR_GEN,1)`, falls `NULL`; `typ` → `"VK"` und `preisfilter` → `""`, falls `NULL`.
+  - Trigger `TIA_T_LPREISE` schreibt CHANGELOG-Eintrag `I`, falls in `KONFIGURATION` `CHANGELOG`/`T_TOURI` aktiv.
+  - Der Server wertet die HTTP-Methode nicht aus – GET und POST funktionieren gleich.
+
+  </details>
